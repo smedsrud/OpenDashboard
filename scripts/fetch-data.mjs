@@ -100,10 +100,21 @@ function nvdScore(metrics = {}) {
 async function fetchNvd() {
   const fmt = (t) => new Date(t).toISOString().replace('Z', '');
   const q = new URLSearchParams({ pubStartDate: fmt(NOW - 7 * DAY), pubEndDate: fmt(NOW), resultsPerPage: '2000', noRejected: '' });
-  const raw = await get(`https://services.nvd.nist.gov/rest/json/cves/2.0?${q.toString().replace('noRejected=', 'noRejected')}`, { timeout: 90000, retries: 2 });
-  if (!Array.isArray(raw?.vulnerabilities)) throw new Error('unexpected NVD shape');
+  // NVD returns at most 2000 per page; page through (max 8 pages). Without an API key the
+  // limit is 5 requests per 30 s, so pause between pages.
+  const base = `https://services.nvd.nist.gov/rest/json/cves/2.0?${q.toString().replace('noRejected=', 'noRejected')}`;
+  const vulns = [];
+  let totalResults = 0;
+  for (let page = 0; page < 8; page++) {
+    if (page) await new Promise((r) => setTimeout(r, 6500));
+    const raw = await get(`${base}&startIndex=${page * 2000}`, { timeout: 90000, retries: 2 });
+    if (!Array.isArray(raw?.vulnerabilities)) throw new Error('unexpected NVD shape');
+    totalResults = Number.isInteger(raw.totalResults) ? raw.totalResults : 0;
+    vulns.push(...raw.vulnerabilities);
+    if (!raw.vulnerabilities.length || vulns.length >= totalResults) break;
+  }
 
-  const items = raw.vulnerabilities.map(({ cve: c = {} }) => {
+  const items = vulns.map(({ cve: c = {} }) => {
     const desc = (Array.isArray(c.descriptions) ? c.descriptions : []).find((d) => d?.lang === 'en');
     return { cve: cve(c.id), published: date(c.published), summary: text(desc?.value, 280), ...(nvdScore(c.metrics) || { score: null, severity: 'UNSCORED' }) };
   }).filter((v) => v.cve && v.published);
@@ -119,7 +130,7 @@ async function fetchNvd() {
   const critical = items.filter((v) => v.severity === 'CRITICAL')
     .sort((a, b) => b.score - a.score || b.published.localeCompare(a.published)).slice(0, 30);
 
-  return { windowDays: 7, total: Number.isInteger(raw.totalResults) ? raw.totalResults : items.length, bySeverity, daily, critical };
+  return { windowDays: 7, total: items.length, reported: totalResults, bySeverity, daily, critical };
 }
 
 // ---------- FIRST EPSS (enrichment) ----------
