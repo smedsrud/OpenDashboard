@@ -10,6 +10,7 @@ const label = (href) => {
 // Source pages (fixed allowlist) and reference links (any https domain) as { label, href }.
 const source = (u) => { const href = safeUrl(u); return href ? { label: label(href), href } : null; };
 const refs = (list) => (Array.isArray(list) ? list : []).map(extUrl).filter(Boolean).map((href) => ({ label: label(href), href }));
+const removedFact = (x) => (x?.removed ? [['Fjernet fra kilden', fullDate(x.removedAt)]] : []);
 const facts = (pairs) => pairs.filter(([, v]) => v !== null && v !== undefined && v !== '' && v !== '–');
 const epssText = (e, p) => (typeof e === 'number' ? `${pct(e)}${typeof p === 'number' ? ` (høyere enn ${Math.round(p * 100)} % av alle CVE-er)` : ''}` : null);
 const score = (s) => (typeof s === 'number' ? s.toFixed(1).replace('.', ',') : null);
@@ -18,7 +19,9 @@ export function kevDetail(r) {
   return {
     title: productName(r.vendor, r.product),
     subtitle: r.name,
+    gone: !!r.removed,
     facts: facts([
+      ...removedFact(r),
       ['CVE', r.cve],
       ['Lagt til i KEV', shortDate(r.dateAdded)],
       ['Frist (amerikanske etater)', shortDate(r.dueDate)],
@@ -40,7 +43,9 @@ export function nvdDetail(c) {
   return {
     title: c.cve,
     subtitle: `CVSS ${score(c.score) ?? '–'} · ${c.severity === 'CRITICAL' ? 'kritisk' : (c.severity || '').toLowerCase()}`,
+    gone: !!c.removed,
     facts: facts([
+      ...removedFact(c),
       ['Publisert', fullDate(c.published)],
       ['Sist endret', fullDate(c.modified)],
       ['Status i NVD', c.status],
@@ -61,21 +66,44 @@ export function victimDetail(v) {
   return {
     title: v.victim,
     subtitle: `Oppgitt av gruppen ${v.group}`,
+    gone: !!v.removed,
     facts: facts([
+      ...removedFact(v),
       ['Gruppe', v.group],
       ['Land', v.country ? country(v.country) : null],
       ['Sektor', v.sector],
-      ['Oppdaget på lekkasjeside', fullDate(v.discovered)],
+      ['Publisert på lekkasjeside', fullDate(v.discovered)],
       ['Oppgitt angrepsdato', v.attackdate ? shortDate(v.attackdate) : null],
-      ['Datamengde (påstått)', v.dataSize],
+      ['Datamengde (oppgitt)', v.dataSize],
     ]),
     body: [
       ['Beskrivelse', v.description],
-      ['Merk', 'Påstanden er publisert av en kriminell gruppe og er ikke bekreftet. Virksomheten kan være feilaktig oppgitt.'],
+      ['Merk', 'Publisert av en kriminell gruppe og ikke bekreftet. Virksomheten kan være feilaktig oppgitt.'],
     ].filter(([, t]) => t),
     sources: [source(v.url) || source('https://www.ransomware.live/')].filter(Boolean),
     refs: [],
     flag: '',
+  };
+}
+
+/** A list of victims behind a number (a group, country or sector). Each row opens its detail. */
+export function victimListDetail(title, subtitle, victims) {
+  return {
+    title,
+    subtitle,
+    facts: [],
+    body: [],
+    sources: [],
+    refs: [],
+    flag: '',
+    list: victims.map((v) => ({
+      key: `${v.group}|${v.victim}`,
+      title: v.victim,
+      sub: [v.group, v.country ? country(v.country) : null, v.sector].filter(Boolean).join(' · '),
+      aside: shortDate(v.discovered),
+      gone: v.removed ? v.removedAt : null,
+      open: () => victimDetail(v),
+    })),
   };
 }
 

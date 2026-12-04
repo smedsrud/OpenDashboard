@@ -3,7 +3,7 @@
   import { rise } from './motion.js';
   import Epss from './Epss.svelte';
   import { getContext } from 'svelte';
-  import { uniqBy, shortDate, daysUntil } from './util.js';
+  import { uniqBy, shortDate, daysUntil, goneText } from './util.js';
   import { kevDetail } from './details.js';
   const open = getContext('openDetail');
 
@@ -22,7 +22,7 @@
 <div class="list">
   {#each list as r, i (r.cve)}
     {@const d = due(r.dueDate)}
-    <div class="item tap" class:fresh={fresh.has(r.cve)} animate:flip={{ duration: 600 }} in:rise|global={{ delay: delay + Math.min(i, 8) * 90, y: 22 }}
+    <div class="item tap" class:gone={r.removed} class:fresh={fresh.has(r.cve)} animate:flip={{ duration: 600 }} in:rise|global={{ delay: delay + Math.min(i, 8) * 90, y: 22 }}
       role="button" tabindex="0" onclick={() => open?.(kevDetail(r), list.map((x) => () => kevDetail(x)), i)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && open?.(kevDetail(r), list.map((x) => () => kevDetail(x)), i)}>
       <div class="date">
         <span class="day">{shortDate(r.dateAdded)}</span>
@@ -33,7 +33,7 @@
           {#if r.product.toLowerCase().startsWith(r.vendor.toLowerCase())}<b>{r.product}</b>{:else}<b>{r.vendor}</b> {r.product}{/if}
         </div>
         <div class="name">
-          <span class="cve">{r.cve}</span>
+          <span class="cve">{r.cve}</span>{#if r.removed}<span class="gone-tag">{goneText(r.removedAt)}</span>{/if}
           {#if r.ransomware}<span class="tag">Ransomware</span>{/if}
           <span class="desc">{r.name}</span>
         </div>
@@ -71,6 +71,8 @@
   .epss { display: grid; gap: 0.2em; }
   .k { font-size: 0.66em; letter-spacing: 0.08em; color: var(--faint); font-weight: 650; }
   .item.fresh { animation: fresh 6s ease-out; }
+  .gone, .gone :global(*) { color: #d98c97 !important; font-style: italic; }
+  .gone-tag { font-size: 0.72em; font-style: italic; color: #d98c97; margin-left: 0.6em; white-space: nowrap; }
   .tap { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.15s; }
   .tap:active { background: var(--rule-soft); }
   @keyframes fresh { from { background: var(--signal-soft); } to { background: transparent; } }

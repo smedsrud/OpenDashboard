@@ -78,6 +78,7 @@ const dFull = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short',
 const parse = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t) : null; };
 const dYear = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
 export const yearDate = (iso) => { const d = parse(iso); return d ? dYear.format(d) : '–'; };
+export const goneText = (iso) => `fjernet fra kilden ${shortDate(iso)}`;
 export const shortDate = (iso) => { const d = parse(iso); return d ? dShort.format(d).replace('.', '') : '–'; };
 export const time = (iso) => { const d = parse(iso); return d ? dTime.format(d) : '–'; };
 export const fullDate = (iso) => { const d = parse(iso); return d ? dFull.format(d) : '–'; };
@@ -106,3 +107,14 @@ export const country = (code) => {
   if (typeof code !== 'string' || !/^[A-Z]{2}$/.test(code)) return 'Ukjent';
   try { return regions?.of(code) || code; } catch { return code; }
 };
+
+/** Filters a list on every word of the query (from 3 characters). fields(item) returns searchable text. */
+export function filterList(list, query, fields) {
+  const term = (query || '').trim().toLowerCase();
+  if (term.length < 3) return arr(list);
+  const words = term.split(/\s+/).filter(Boolean);
+  return arr(list).filter((it) => {
+    const hay = fields(it).filter(Boolean).join(' ').toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}

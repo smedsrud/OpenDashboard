@@ -5,7 +5,8 @@
   import { slideIn, slideOut } from './lib/motion.js';
   import Ticker from './lib/Ticker.svelte';
   import Modal from './lib/Modal.svelte';
-  import Search from './lib/Search.svelte';
+  import VKeyboard from './lib/VKeyboard.svelte';
+  import { kb } from './lib/keyboard.svelte.js';
   import Overview from './slides/Overview.svelte';
   import Patch from './slides/Patch.svelte';
   import Ransomware from './slides/Ransomware.svelte';
@@ -46,7 +47,6 @@
   let cycle = $state(0);   // restarts the progress bar
   let paused = $state(params.has('pause'));
   let detail = $state(null);
-  let searching = $state(false);
   let fresh = $state(new Set());
   let toast = $state(false);
   let seen = null;
@@ -85,18 +85,19 @@
   let timer;
   function schedule() {
     clearTimeout(timer);
-    if (!paused && !detail && !searching && data) timer = setTimeout(() => go(1), SLIDE_MS);
+    if (!paused && !detail && data) timer = setTimeout(() => go(1), SLIDE_MS);
   }
   // Pages slide horizontally in the direction of travel: forward comes in from the right.
   function show(i, direction) {
     if (i === target) return;
     dir = direction ?? (i > target ? 1 : -1);
+    kb.open = false; // the keyboard belongs to a field on the page we are leaving
     target = i;
     index = i;
     cycle += 1;
     schedule();
   }
-  const go = (step) => show((target + step + SLIDES.length) % SLIDES.length, step > 0 ? 1 : -1);
+  const go = (step) => (intent = null, show((target + step + SLIDES.length) % SLIDES.length, step > 0 ? 1 : -1));
 
   function play() { paused = false; cycle += 1; schedule(); }
   function pause() { paused = true; clearTimeout(timer); }
@@ -108,13 +109,27 @@
   let siblings = $state([]);
   let pos = $state(0);
   let detailDir = $state(1);
-  function openDetail(d, list = [], i = 0) {
+  let history = $state([]); // earlier popups (a list behind a number) for the back button
+  function openDetail(d, list = [], i = 0, { push = false } = {}) {
     if (!d) return;
     pause();
+    history = push && detail ? [...history, { detail, siblings, pos }] : [];
     siblings = Array.isArray(list) ? list : [];
     pos = i;
     detailDir = 1;
     detail = d;
+  }
+  function openListItem(i) {
+    const items = detail?.list || [];
+    if (!items[i]) return;
+    openDetail(items[i].open(), items.map((x) => x.open), i, { push: true });
+  }
+  function back() {
+    const prev = history.at(-1);
+    if (!prev) return;
+    history = history.slice(0, -1);
+    detailDir = -1;
+    ({ detail, siblings, pos } = prev);
   }
   function stepDetail(step) {
     const next = pos + step;
@@ -125,9 +140,10 @@
   }
   setContext('openDetail', openDetail);
   setContext('pause', pause);
-  const closeDetail = () => { detail = null; siblings = []; };
-  function openSearch() { pause(); searching = true; }
-  const closeSearch = () => (searching = false);
+  // Jump to a page from a tile, optionally with a starting filter (e.g. severity).
+  let intent = $state(null);
+  setContext('goto', (i, withIntent = null) => { pause(); intent = withIntent; show(i); });
+  const closeDetail = () => { detail = null; siblings = []; history = []; };
 
   // Swipe: horizontal drag on the page area. A swipe swallows the click that may follow it.
   let start = null;
@@ -153,10 +169,8 @@
       if (e.key === 'Escape' && detail) return closeDetail();
       if (detail && e.key === 'ArrowRight') return stepDetail(1);
       if (detail && e.key === 'ArrowLeft') return stepDetail(-1);
-      if (e.key === 'Escape' && searching) return closeSearch();
-      if (detail || searching) return;
+      if (detail) return;
       if (e.target instanceof HTMLInputElement) return;
-      if (e.key === '/') { e.preventDefault(); return openSearch(); }
       if (e.key === 'ArrowRight') go(1);
       else if (e.key === 'ArrowLeft') go(-1);
       else if (e.key === 'p') toggle();
@@ -202,9 +216,6 @@
     </nav>
 
     <div class="controls">
-      <button class="ctl search" onclick={openSearch} aria-label="Søk">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 L21 21" /></svg>
-      </button>
       <button class="ctl" onclick={() => go(-1)} aria-label="Forrige side">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" /></svg>
       </button>
@@ -236,7 +247,7 @@
     {#if data}
       {#key index}
         <div class="page" in:slideIn={{ dir }} out:slideOut={{ dir }}>
-          <Current {data} {fresh} {now} {st} />
+          <Current {data} {fresh} {now} {st} {intent} />
         </div>
       {/key}
     {:else}
@@ -244,8 +255,8 @@
     {/if}
     {#if toast}<div class="toast caps" transition:fade={{ duration: 400 }}>Nye data</div>{/if}
   </main>
-  {#if searching && data}<Search {data} onopen={openDetail} onclose={closeSearch} />{/if}
-  {#if detail}<Modal {detail} {pos} count={siblings.length} dir={detailDir} onstep={stepDetail} onclose={closeDetail} />{/if}
+  {#if kb.open}<VKeyboard />{/if}
+  {#if detail}<Modal {detail} {pos} count={siblings.length} dir={detailDir} onstep={stepDetail} onclose={closeDetail} onitem={openListItem} canBack={history.length > 0} onback={back} />{/if}
 
   <Ticker items={tickerItems} />
 </div>
@@ -305,7 +316,6 @@
   .ctl:active { background: var(--rule-soft); }
   .ctl svg { width: 26px; height: 26px; fill: none; stroke: var(--paper); stroke-width: 2; }
   .ctl .solid { fill: var(--paper); stroke: none; }
-  .ctl.search { margin-right: 14px; }
   .ctl.main { width: 72px; height: 72px; border-color: var(--paper); }
   .ctl.main.is-paused { background: var(--signal); border-color: var(--signal); }
   .ctl.main.is-paused .solid { fill: var(--bg); }

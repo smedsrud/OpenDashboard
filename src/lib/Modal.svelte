@@ -4,7 +4,7 @@
   import { cubicOut } from 'svelte/easing';
   import Scroll from './Scroll.svelte';
 
-  let { detail, pos = 0, count = 0, dir = 1, onstep = null, onclose } = $props();
+  let { detail, pos = 0, count = 0, dir = 1, onstep = null, onclose, onitem = null, canBack = false, onback = null } = $props();
 
   const hasPrev = $derived(count > 1 && pos > 0);
   const hasNext = $derived(count > 1 && pos < count - 1);
@@ -41,6 +41,11 @@
   onclickcapture={guard}
 >
   <div class="bar">
+    {#if canBack}
+      <button class="btn back" onclick={() => onback?.()} aria-label="Tilbake til listen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" /></svg><span>Tilbake</span>
+      </button>
+    {/if}
     {#if count > 1}
       <div class="nav">
         <button class="btn" disabled={!hasPrev} onclick={() => onstep?.(-1)} aria-label="Forrige">
@@ -62,11 +67,23 @@
   {#key `${pos}|${detail.title}`}
     <div class="content" in:fly={{ x: dir * 90, duration: 380, easing: cubicOut }}>
       <header>
-        <h2>{detail.title}{#if detail.flag}<span class="flag caps">{detail.flag}</span>{/if}</h2>
+        <h2 class:gone={detail.gone}>{detail.title}{#if detail.flag}<span class="flag caps">{detail.flag}</span>{/if}</h2>
         {#if detail.subtitle}<p class="sub">{detail.subtitle}</p>{/if}
       </header>
 
       <Scroll fill={false}>
+        {#if detail.list}
+          <div class="vlist">
+            {#each detail.list as it, i (it.key)}
+              <button class="vrow" class:gone={!!it.gone} onclick={() => onitem?.(i)}>
+                <span class="vmain"><span class="vtitle">{it.title}</span><span class="vsub">{it.sub}</span></span>
+                <span class="vaside">{it.aside}</span>
+              </button>
+            {:else}
+              <p class="vempty">Ingen oppføringer.</p>
+            {/each}
+          </div>
+        {:else}
         <div class="cols">
           {#if detail.facts.length}
             <dl>
@@ -95,6 +112,7 @@
             {/if}
           </div>
         </div>
+        {/if}
       </Scroll>
     </div>
   {/key}
@@ -138,6 +156,29 @@
   .btn:active { background: var(--rule-soft); }
   .btn:disabled { opacity: 0.3; cursor: default; }
   .btn svg { width: 28px; height: 28px; stroke: var(--paper); stroke-width: 2; fill: none; }
+  .back { width: auto; padding: 0 22px 0 14px; display: flex; gap: 6px; font: inherit; font-size: 17px; color: var(--paper); margin-right: auto; }
+  .back + .nav { margin-left: 24px; margin-right: auto; }
+  .vlist { padding: 8px 0 24px; }
+  .vrow {
+    all: unset;
+    box-sizing: border-box;
+    width: 100%;
+    display: flex;
+    gap: 24px;
+    align-items: baseline;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule-soft);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .vrow:active { background: var(--rule-soft); }
+  .vmain { flex: 1; min-width: 0; display: grid; gap: 4px; }
+  .vtitle { font-weight: 600; }
+  .vsub { font-size: 0.8em; color: var(--muted); }
+  .vaside { font-size: 0.8em; color: var(--muted); white-space: nowrap; }
+  .vaside::after { content: ' ›'; color: var(--faint); }
+  .vempty { color: var(--muted); }
+  .gone, .gone * { color: #d98c97 !important; font-style: italic; }
   .content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   header { flex: none; padding-bottom: 24px; border-bottom: 2px solid var(--paper); }
   .flag { font-size: 14px; letter-spacing: 0.08em; vertical-align: middle; margin-left: 18px; color: var(--bg); background: var(--signal); padding: 4px 10px; }

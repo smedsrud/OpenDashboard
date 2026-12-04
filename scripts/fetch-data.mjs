@@ -43,6 +43,26 @@ const tally = (items, key) => {
   return m;
 };
 
+// ---------- Things that disappear from a source ----------
+// The previous search index (from the live site) is the memory. An entry that was there last
+// run and is gone now is kept for 30 days, flagged removed. A large sudden drop is treated as an
+// upstream glitch and ignored, so a bad response cannot flood the dashboard with false removals.
+let PREV_SEARCH = null;
+const KEEP_REMOVED_MS = 30 * DAY;
+function carryRemoved(prevList, keyOf, isGone) {
+  const prev = Array.isArray(prevList) ? prevList : [];
+  const nowIso = new Date(NOW).toISOString();
+  const gone = prev.filter((p) => p && keyOf(p) && isGone(keyOf(p), p));
+  const newlyGone = gone.filter((p) => !p.removed);
+  if (newlyGone.length > Math.max(15, prev.filter((p) => !p.removed).length * 0.1)) {
+    console.warn(`ignoring ${newlyGone.length} apparent removals (likely an upstream glitch)`);
+    return prev.filter((p) => p.removed && NOW - Date.parse(p.removedAt) < KEEP_REMOVED_MS);
+  }
+  return gone
+    .map((p) => ({ ...p, removed: true, removedAt: p.removed && date(p.removedAt) ? p.removedAt : nowIso }))
+    .filter((p) => NOW - Date.parse(p.removedAt) < KEEP_REMOVED_MS);
+}
+
 const lastDays = (n) => Array.from({ length: n }, (_, i) => new Date(NOW - (n - 1 - i) * DAY).toISOString().slice(0, 10));
 
 // ---------- CISA KEV ----------
@@ -64,7 +84,10 @@ async function fetchKev() {
   })).filter((v) => v.cve && v.dateAdded);
 
   const since = (days) => items.filter((v) => Date.parse(v.dateAdded) >= NOW - days * DAY);
-  const recent = [...items].sort((a, b) => b.dateAdded.localeCompare(a.dateAdded) || b.cve.localeCompare(a.cve)).slice(0, 40);
+  const byAdded = (a, b) => b.dateAdded.localeCompare(a.dateAdded) || b.cve.localeCompare(a.cve);
+  const live = new Set(items.map((v) => v.cve));
+  const gone = carryRemoved(PREV_SEARCH?.kev, (v) => v.cve, (k) => !live.has(k));
+  const recent = [...[...items].sort(byAdded).slice(0, 40), ...gone].sort(byAdded);
 
   // 26 weekly buckets (Monday-based), oldest first
   const weeks = [];
@@ -85,7 +108,8 @@ async function fetchKev() {
     recent,
     weekly: weeks,
     topVendors90d: topN(tally(since(90), (v) => v.vendor), 8),
-    _all: [...items].sort((a, b) => b.dateAdded.localeCompare(a.dateAdded) || b.cve.localeCompare(a.cve)),
+    removedCount: gone.length,
+    _all: [...items, ...gone].sort(byAdded),
   };
 }
 
@@ -141,16 +165,23 @@ async function fetchNvd() {
     return { date: d, count: dayItems.length, critical: bySev('CRITICAL'), high: bySev('HIGH'), medium: bySev('MEDIUM'), low: bySev('LOW'), unscored: bySev('UNSCORED') };
   });
 
-  const critical = items.filter((v) => v.severity === 'CRITICAL')
+  // A CVE that was in the window last run and is now missing (while still inside the window)
+  // has been rejected or withdrawn in NVD.
+  const live = new Set(items.map((v) => v.cve));
+  const windowStart = NOW - 7 * DAY + 2 * 3600e3;
+  const gone = carryRemoved(PREV_SEARCH?.nvd, (v) => v.cve, (k, p) => !live.has(k) && (p.removed || Date.parse(p.published) >= windowStart));
+
+  const critical = [...items.filter((v) => v.severity === 'CRITICAL')
     .sort((a, b) => b.score - a.score || b.published.localeCompare(a.published)).slice(0, 30)
-    .map(({ _detail, ...v }) => ({ ...v, ..._detail }));
+    .map(({ _detail, ...v }) => ({ ...v, ..._detail })), ...gone.filter((v) => v.severity === 'CRITICAL')];
 
   // Search index: every critical and high CVE from the window, newest first.
   const _index = items.filter((v) => v.severity === 'CRITICAL' || v.severity === 'HIGH')
     .sort((a, b) => b.published.localeCompare(a.published))
-    .map(({ _detail, summary, ...v }) => ({ ...v, ..._detail, description: text(_detail.description, 1500) }));
+    .map(({ _detail, summary, ...v }) => ({ ...v, ..._detail, description: text(_detail.description, 1500) }))
+    .concat(gone);
 
-  return { windowDays: 7, total: items.length, reported: totalResults, bySeverity, daily, critical, _index };
+  return { windowDays: 7, removedCount: gone.length, total: items.length, reported: totalResults, bySeverity, daily, critical, _index };
 }
 
 // ---------- FIRST EPSS (enrichment) ----------
@@ -215,7 +246,13 @@ async function fetchRansomware() {
   const within = (days) => all.filter((v) => Date.parse(v.discovered) >= NOW - days * DAY);
   const last30 = within(30);
   const byDay = tally(last30, (v) => v.discovered.slice(0, 10));
+  // Victims taken off a leak site: only judged inside the range we actually fetched.
+  const liveKeys = new Set(all.map((v) => `${v.group}|${v.victim.toLowerCase()}`));
+  const fetchedFrom = Date.UTC(prev.getUTCFullYear(), prev.getUTCMonth(), 2);
+  const gone = carryRemoved(PREV_SEARCH?.ransomware, (v) => `${v.group}|${String(v.victim).toLowerCase()}`,
+    (k, p) => !liveKeys.has(k) && (p.removed || Date.parse(p.discovered) >= fetchedFrom));
   const sorted = [...all].sort((a, b) => b.discovered.localeCompare(a.discovered));
+  const withGone = [...all, ...gone].sort((a, b) => b.discovered.localeCompare(a.discovered));
 
   return {
     last24h: within(1).length,
@@ -225,9 +262,10 @@ async function fetchRansomware() {
     topGroups30d: topN(tally(last30, (v) => v.group), 8),
     topCountries30d: topN(tally(last30, (v) => v.country), 8),
     topSectors30d: topN(tally(last30, (v) => v.sector && v.sector !== 'Not Found' ? v.sector : null), 6),
-    nordic30d: sorted.filter((v) => NORDIC.includes(v.country) && Date.parse(v.discovered) >= NOW - 30 * DAY).slice(0, 15),
-    recent: sorted.slice(0, 25),
-    _all: sorted.filter((v) => Date.parse(v.discovered) >= NOW - 60 * DAY).map((v) => ({ ...v, description: text(v.description, 1500) })),
+    nordic30d: withGone.filter((v) => NORDIC.includes(v.country) && Date.parse(v.discovered) >= NOW - 30 * DAY).slice(0, 30),
+    recent: [...sorted.slice(0, 25), ...gone].sort((a, b) => b.discovered.localeCompare(a.discovered)),
+    removedCount: gone.length,
+    _all: withGone.filter((v) => Date.parse(v.discovered) >= NOW - 60 * DAY).map((v) => ({ ...v, description: text(v.description, 1500) })),
   };
 }
 
@@ -284,6 +322,12 @@ async function loadPrevious() {
 
 async function main() {
   const previous = await loadPrevious();
+  if (PREVIOUS_URL) {
+    try {
+      const s = await get(PREVIOUS_URL.replace(/data\.json$/, 'search.json'), { timeout: 30000, retries: 0 });
+      PREV_SEARCH = s?.schema === 1 ? s : null;
+    } catch { PREV_SEARCH = null; }
+  }
   const status = {};
   const data = { schema: 1, generatedAt: new Date(NOW).toISOString() };
 

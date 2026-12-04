@@ -5,20 +5,21 @@
   import Columns from '../lib/Columns.svelte';
   import SeverityBar from '../lib/SeverityBar.svelte';
   import Epss from '../lib/Epss.svelte';
-  import Scroll from '../lib/Scroll.svelte';
+  import ListPane from '../lib/ListPane.svelte';
   import { getContext } from 'svelte';
-  import { arr, uniqBy, fmt, ago } from '../lib/util.js';
+  import { arr, uniqBy, fmt, ago, filterList, goneText } from '../lib/util.js';
   import { nvdDetail } from '../lib/details.js';
   const open = getContext('openDetail');
   const pause = getContext('pause');
 
-  let { data, fresh, now, st } = $props();
+  let { data, fresh, now, st, intent = null } = $props();
   const nvd = $derived(data?.nvd);
   // Severity filter: none selected = all, with critical drawn in red on top.
   const FIELD = { CRITICAL: 'critical', HIGH: 'high', MEDIUM: 'medium', LOW: 'low', UNSCORED: 'unscored' };
   const TONE = { CRITICAL: 'sev-c', HIGH: 'sev-h', MEDIUM: 'sev-m', LOW: 'sev-l', UNSCORED: 'sev-u' };
   const LABEL = { CRITICAL: 'kritisk', HIGH: 'høy', MEDIUM: 'middels', LOW: 'lav', UNSCORED: 'ikke vurdert' };
-  let selected = $state([]);
+  // svelte-ignore state_referenced_locally
+  let selected = $state(intent?.severity ? [intent.severity] : []);
   function toggle(k) {
     pause?.();
     if (k === null) selected = [];
@@ -34,7 +35,8 @@
     return sum || selected.length ? { date: d.date, count: sum, segments } : { date: d.date, count: d.count, overlay: d.critical };
   }));
   const showing = $derived(selected.length ? `Viser ${selected.map((k) => LABEL[k]).join(' + ')}` : 'Siste 7 dager');
-  const crit = $derived(uniqBy(nvd?.critical, (c) => c.cve));
+  let q = $state('');
+  const crit = $derived(filterList(uniqBy(nvd?.critical, (c) => c.cve), q, (c) => [c.cve, c.description, c.summary, ...(c.cwes || [])]));
   const title = $derived(nvd ? `${fmt(nvd.bySeverity?.CRITICAL)} kritiske av ${fmt(nvd.total)} nye CVE-er siste 7 dager` : 'Nye sårbarheter');
   const score = (s) => (typeof s === 'number' ? s.toFixed(1).replace('.', ',') : '–');
 </script>
@@ -49,25 +51,25 @@
       </div>
     </Card>
     <Card title="Høyest score" meta="CVSS ≥ 9,0 · EPSS fra FIRST" delay={600} state={st('nvd')}>
+      <ListPane bind:q placeholder="Søk i kritiske CVE-er" hint={q.trim().length >= 3 ? `${crit.length} treff` : ''}>
       {#if crit.length}
-        <Scroll>
         <div class="crit list">
           {#each crit as c, i (c.cve)}
-            <div class="item tap" class:fresh={fresh.has(c.cve)} in:rise|global={{ delay: 800 + Math.min(i, 6) * 100, y: 20 }}
+            <div class="item tap" class:gone={c.removed} class:fresh={fresh.has(c.cve)} in:rise|global={{ delay: 800 + Math.min(i, 6) * 100, y: 20 }}
               role="button" tabindex="0" onclick={() => open?.(nvdDetail(c), crit.map((x) => () => nvdDetail(x)), i)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && open?.(nvdDetail(c), crit.map((x) => () => nvdDetail(x)), i)}>
               <div class="score">{score(c.score)}</div>
               <div class="body">
-                <div class="top"><span class="id">{c.cve}</span><span class="when">{ago(c.published, now)}</span></div>
+                <div class="top"><span class="id">{c.cve}{#if c.removed}<span class="gone-tag">{goneText(c.removedAt)}</span>{/if}</span><span class="when">{ago(c.published, now)}</span></div>
                 <p>{c.description || c.summary}</p>
               </div>
               <div class="e"><Epss value={c.epss} delay={1100 + Math.min(i, 6) * 100} /></div>
             </div>
           {/each}
         </div>
-        </Scroll>
       {:else}
-        <p class="na">Ingen kritiske CVE-er i perioden, eller kilden er utilgjengelig.</p>
+        <p class="na">{q.trim().length >= 3 ? 'Ingen treff.' : 'Ingen kritiske CVE-er i perioden, eller kilden er utilgjengelig.'}</p>
       {/if}
+      </ListPane>
     </Card>
   </div>
 </div>
@@ -88,6 +90,8 @@
   p { margin: 0.25em 0 0; font-size: 0.82em; color: var(--muted); line-height: 1.4; }
   .na { color: var(--muted); margin: 0; }
   .crit .item.fresh { animation: fresh 6s ease-out; }
+  .gone, .gone :global(*) { color: #d98c97 !important; font-style: italic; }
+  .gone-tag { font-size: 0.72em; font-style: italic; color: #d98c97; margin-left: 0.6em; white-space: nowrap; }
   .tap { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.15s; }
   .tap:active { background: var(--rule-soft); }
   @keyframes fresh { from { background: var(--signal-soft); } to { background: transparent; } }

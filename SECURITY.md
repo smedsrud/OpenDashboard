@@ -19,7 +19,7 @@ Dashboardet er en statisk side. Den eneste veien inn for data er en GitHub Actio
 
 ## Validering av data
 
-Upstream-data, særlig påstander fra lekkasjesider og RSS, behandles som fiendtlig input.
+Upstream-data, særlig data fra lekkasjesider og RSS, behandles som fiendtlig input.
 
 - Alle felt valideres mot forventet type og format (CVE-ID, ISO-dato, landkode, tall i gyldig område).
 - Tekst renses: HTML-tagger, kontrolltegn og bidi-tegn fjernes, og lengden begrenses.
@@ -30,6 +30,7 @@ Upstream-data, særlig påstander fra lekkasjesider og RSS, behandles som fiendt
 - Responsstørrelse og timeout er begrenset.
 - Hvis en kilde feiler, brukes forrige versjon i inntil tre døgn (merket «mellomlagret»), ellers vises kilden som utilgjengelig.
 - Hvis alle hovedkildene feiler, publiseres ingenting.
+- Forrige publiserte versjon (`data.json`, `search.json`) brukes som reserve og som grunnlag for å oppdage fjernede oppføringer. Den går gjennom samme rensing som nye data, og et stort plutselig frafall regnes som feil hos kilden og gir ingen «fjernet»-markeringer.
 
 ## Nettleseren
 
@@ -42,5 +43,5 @@ Upstream-data, særlig påstander fra lekkasjesider og RSS, behandles som fiendt
 ## Begrensninger
 
 - GitHub Pages tillater ikke egne HTTP-headere. CSP settes derfor via `<meta>`, og `frame-ancestors` (clickjacking-beskyttelse) kan ikke settes. Siden har ingen handlinger som kan misbrukes ved innramming.
-- Innholdet er ikke mer pålitelig enn kildene. Ransomware-påstander er ikke verifisert.
+- Innholdet er ikke mer pålitelig enn kildene. Ofre oppgitt på lekkasjesider er ikke verifisert.
 - Den viktigste gjenværende risikoen er at GitHub-kontoen kompromitteres. Bruk passkey eller 2FA.
