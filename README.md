@@ -1,6 +1,8 @@
 # Åpent trusselbilde
 
-Et dashboard som viser utnyttede sårbarheter, nye CVE-er, ransomware-påstander og varsler fra åpne kilder. Det er en POC: statisk Svelte-side på GitHub Pages, oppdatert hvert femte minutt av GitHub Actions.
+Et dashboard for veggskjerm som viser utnyttede sårbarheter, nye CVE-er, ransomware-påstander og varsler fra åpne kilder. Det er en POC: statisk Svelte-side på GitHub Pages, oppdatert hvert femte minutt av GitHub Actions.
+
+Siden er laget for en skjerm uten interaksjon. Den roterer automatisk mellom fem sider (16 sekunder per side) og skalerer en 1920×1080-scene til skjermen.
 
 **Live:** https://smedsrud.github.io/OpenDashboard/
 
@@ -29,6 +31,12 @@ Nettleser
 ```
 
 GitHub kjører planlagte jobber med noe forsinkelse, så reell frekvens er ofte 5–15 minutter. Planlagte jobber stopper etter 60 dager uten aktivitet i repoet.
+
+## Kiosk
+
+- `?slide=3` starter på en bestemt side, og `?pause` stopper rotasjonen. Begge er nyttige ved oppsett av skjermen.
+- Med tastatur: piltastene bytter side, og mellomrom pauser.
+- Siden ser etter nye data hvert minutt. Nye oppføringer markeres en kort stund.
 
 ## Lokalt
 

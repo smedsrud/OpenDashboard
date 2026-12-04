@@ -1,48 +1,49 @@
+/*
+  Editorial wall display. Warm charcoal "newsprint at night", paper-white type,
+  one signal colour. No boxes, no rounded corners: hairline rules and a strict grid.
+*/
 :root {
-  --bg: #f4f5f7;
-  --surface: #ffffff;
-  --ink: #141a24;
-  --ink-2: #303846;
-  --muted: #687284;
-  --line: #e2e5ea;
-  --line-soft: #eef0f3;
-  --line-strong: #c4c9d2;
-  --track: #eceef2;
+  --bg: #171512;
+  --bg-deep: #0f0e0c;
+  --paper: #efe8da;
+  --paper-2: #cfc6b5;
+  --muted: #8e8576;
+  --faint: #5f584d;
+  --rule: #3a352d;
+  --rule-soft: #2a2620;
+  --signal: #ff5b37;
+  --signal-soft: rgba(255, 91, 55, 0.16);
+  --ochre: #d9a441;
+  --sage: #8fb39a;
+  --bar: #e9e1d1;
+  --bar-dim: #6e665a;
 
-  --accent: #1f4fbf;
-  --accent-mid: #7d9bdc;
-  --accent-soft: #e8eefb;
-  --accent-ring: rgba(31, 79, 191, 0.22);
-  --slate: #5d6a80;
-  --slate-light: #b9c1cd;
-  --red: #c23a2c;
-  --red-soft: #fbeceA;
-  --amber: #b26b0a;
-  --amber-soft: #fbf1e1;
-  --green: #2f8a55;
-  --green-soft: #dff1e6;
-
-  --radius: 6px;
-  color-scheme: light;
+  --serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
+  --sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: dark;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-
-html { -webkit-text-size-adjust: 100%; }
+html, body { height: 100%; }
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 14px;
-  line-height: 1.45;
-  font-feature-settings: 'tnum' 1, 'cv11' 1;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--paper);
+  font-family: var(--sans);
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
   -webkit-font-smoothing: antialiased;
+  cursor: none;
 }
 
-a { color: var(--accent); }
-a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.caps {
+  font-family: var(--sans);
+  font-stretch: 82%;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

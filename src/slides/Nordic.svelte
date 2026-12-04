@@ -1,0 +1,34 @@
+<script>
+  import SlideHead from '../lib/SlideHead.svelte';
+  import Card from '../lib/Card.svelte';
+  import FeedList from '../lib/FeedList.svelte';
+  import { arr, ago, country } from '../lib/util.js';
+
+  let { data, fresh, now, st } = $props();
+  const rw = $derived(data?.ransomware);
+  const nordic = $derived(arr(rw?.nordic30d));
+  const norway = $derived(nordic.filter((v) => v.country === 'NO').length);
+  const victims = $derived(nordic.map((v) => ({
+    key: `${v.group}|${v.victim}`, title: v.victim, badge: country(v.country),
+    meta: [v.group, v.sector].filter(Boolean).join(' · '), aside: ago(v.discovered, now),
+  })));
+  const adv = $derived(arr(data?.advisories?.items).map((a) => ({ key: `${a.source}|${a.title}`, title: a.title, badge: a.source, aside: ago(a.published, now) })));
+  const title = $derived(rw ? `${nordic.length} nordiske virksomheter oppgitt som ofre siste 30 dager${norway ? `, ${norway} i Norge` : ''}` : 'Norden');
+</script>
+
+<div class="slide">
+  <SlideHead number="05" kicker="Norden og varsler" {title} note="Påstander fra lekkasjesider er ikke verifisert. Varsler fra NSM, CERT-EU og CISA." />
+  <div class="grid">
+    <Card title="Påstander mot nordiske virksomheter" meta="Siste 30 dager" delay={500} state={st('ransomware')}>
+      <FeedList items={victims} {fresh} limit={9} delay={700} empty="Ingen nordiske påstander siste 30 dager" />
+    </Card>
+    <Card title="Varsler og nyheter" meta={arr(data?.advisories?.feeds).map((f) => f.source + (f.ok ? '' : ' (feil)')).join(' · ')} delay={600} state={st('advisories')}>
+      <FeedList items={adv} {fresh} limit={9} delay={800} empty="Ingen varsler tilgjengelig" />
+    </Card>
+  </div>
+</div>
+
+<style>
+  .slide { height: 100%; display: flex; flex-direction: column; }
+  .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+</style>

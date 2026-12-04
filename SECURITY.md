@@ -34,7 +34,7 @@ Upstream-data, særlig påstander fra lekkasjesider og RSS, behandles som fiendt
 - Streng Content Security Policy: `default-src 'none'`, og script, stil, font og data kun fra `'self'`. Ingen inline-script, ingen eksterne kall.
 - Fonten er self-hosted. Ingen CDN, analytics eller tredjepartsressurser.
 - All tekst rendres som tekst (Svelte escaper). `{@html}` brukes ikke.
-- Lenker sjekkes på nytt mot allowlisten i klienten og åpnes med `rel="noopener noreferrer"`.
+- Kiosk-visningen har ingen lenker. Lenker i dataene er likevel validert mot allowlisten i pipelinen.
 - `referrer: no-referrer`.
 
 ## Begrensninger

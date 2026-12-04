@@ -3,18 +3,19 @@
   import { uniqBy, n, fmt, shortDate } from './util.js';
 
   // series: [{ date, count, overlay? }]
-  let { series = [], overlayLabel = '', valueLabel = 'antall', height = 170, width = 640 } = $props();
+  let { series = [], width = 1000, height = 380, fontSize = 15, delay = 0, values = false, highlightLast = false, average = false } = $props();
 
-  const W = $derived(width);
-  const PAD_L = 34, PAD_B = 22, PAD_T = 8;
+  const PAD_L = 48, PAD_B = 34, PAD_T = 28;
   const rows = $derived(uniqBy(series, (r) => r.date));
   const max = $derived(niceMax(Math.max(1, ...rows.map((r) => n(r.count)))));
   const base = $derived(height - PAD_B);
   const scale = $derived((base - PAD_T) / max);
-  const step = $derived(rows.length ? (W - PAD_L) / rows.length : 0);
-  const bw = $derived(Math.max(2, step * 0.68));
+  const PAD_R = $derived(average ? fontSize * 7.5 : 0);
+  const step = $derived(rows.length ? (width - PAD_L - PAD_R) / rows.length : 0);
+  const bw = $derived(Math.max(2, step * 0.66));
   const ticks = $derived([0, max / 2, max]);
-  const labelEvery = $derived(step ? Math.max(1, Math.ceil(80 / step)) : 1);
+  const avg = $derived(rows.reduce((s, r) => s + n(r.count), 0) / Math.max(1, rows.length));
+  const labelEvery = $derived(step ? Math.max(1, Math.ceil((fontSize * 5.5) / step)) : 1);
 
   function niceMax(v) {
     const mag = 10 ** Math.floor(Math.log10(v));
@@ -23,10 +24,10 @@
   }
 </script>
 
-<svg viewBox="0 0 {W} {height}" class="chart" role="img" aria-label="Søylediagram">
+<svg viewBox="0 0 {width} {height}" class="chart" aria-hidden="true">
   {#each ticks as t, i (i)}
-    <line class="grid" x1={PAD_L} x2={W} y1={base - t * scale} y2={base - t * scale} />
-    <text class="tick" x={PAD_L - 8} y={base - t * scale + 4} text-anchor="end">{fmt(t)}</text>
+    <line class="grid" x1={PAD_L} x2={width} y1={base - t * scale} y2={base - t * scale} />
+    <text class="tick" x={PAD_L - 12} y={base - t * scale + fontSize * 0.35} text-anchor="end" font-size={fontSize}>{fmt(t)}</text>
   {/each}
   {#each rows as r, i (r.date)}
     <Column
@@ -36,17 +37,26 @@
       {scale}
       value={n(r.count)}
       overlay={n(r.overlay)}
-      delay={i * 12}
-      title={`${shortDate(r.date)}: ${fmt(r.count)} ${valueLabel}${overlayLabel ? `, ${fmt(r.overlay)} ${overlayLabel}` : ''}`}
+      delay={delay + i * 28}
+      label={values ? fmt(r.count) : ''}
+      {fontSize}
+      hot={highlightLast && i === rows.length - 1}
     />
     {#if (rows.length - 1 - i) % labelEvery === 0}
-      <text class="xl" x={PAD_L + i * step + step / 2} y={height - 5} text-anchor="middle">{shortDate(r.date)}</text>
+      <text class="xl" x={PAD_L + i * step + step / 2} y={height - 8} text-anchor="middle" font-size={fontSize}>{shortDate(r.date)}</text>
     {/if}
   {/each}
+  {#if average && rows.length}
+    <line class="avg" x1={PAD_L} x2={width - PAD_R + 12} y1={base - avg * scale} y2={base - avg * scale} />
+    <text class="avgl" x={width - PAD_R + 22} y={base - avg * scale - 4} font-size={fontSize * 1.1}>snitt</text>
+    <text class="avgl" x={width - PAD_R + 22} y={base - avg * scale + fontSize * 1.2} font-size={fontSize * 1.1}>{fmt(avg)} per dag</text>
+  {/if}
 </svg>
 
 <style>
-  .chart { width: 100%; height: auto; display: block; overflow: visible; }
-  .grid { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
-  .tick, .xl { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart { width: 100%; height: 100%; display: block; overflow: visible; }
+  .grid { stroke: var(--rule-soft); stroke-width: 1; shape-rendering: crispEdges; }
+  .tick, .xl { fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .avg { stroke: var(--signal); stroke-width: 1.5; stroke-dasharray: 6 6; }
+  .avgl { fill: var(--signal); font-family: var(--serif); font-style: italic; }
 </style>

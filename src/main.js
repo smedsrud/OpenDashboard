@@ -1,4 +1,5 @@
-import '@fontsource-variable/inter';
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/archivo/wdth.css';
 import './app.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
