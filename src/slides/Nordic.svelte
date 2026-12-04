@@ -2,6 +2,7 @@
   import SlideHead from '../lib/SlideHead.svelte';
   import Card from '../lib/Card.svelte';
   import FeedList from '../lib/FeedList.svelte';
+  import Scroll from '../lib/Scroll.svelte';
   import { arr, ago, country } from '../lib/util.js';
   import { advisoryDetail, victimDetail } from '../lib/details.js';
 
@@ -21,10 +22,10 @@
   <SlideHead number="05" {title} note="Påstander fra lekkasjesider er ikke verifisert. Varsler fra NSM, CERT-EU og CISA." />
   <div class="grid">
     <Card title="Påstander mot nordiske virksomheter" meta="Siste 30 dager" delay={500} state={st('ransomware')}>
-      <FeedList items={victims} {fresh} limit={9} delay={700} empty="Ingen nordiske påstander siste 30 dager" />
+      <Scroll><FeedList items={victims} {fresh} limit={30} delay={700} empty="Ingen nordiske påstander siste 30 dager" /></Scroll>
     </Card>
     <Card title="Varsler og nyheter" meta={arr(data?.advisories?.feeds).map((f) => f.source + (f.ok ? '' : ' (feil)')).join(' · ')} delay={600} state={st('advisories')}>
-      <FeedList items={adv} {fresh} limit={9} delay={800} empty="Ingen varsler tilgjengelig" />
+      <Scroll><FeedList items={adv} {fresh} limit={24} delay={800} empty="Ingen varsler tilgjengelig" /></Scroll>
     </Card>
   </div>
 </div>

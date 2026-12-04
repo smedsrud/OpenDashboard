@@ -22,7 +22,7 @@
 <div class="list">
   {#each list as r, i (r.cve)}
     {@const d = due(r.dueDate)}
-    <div class="item tap" class:fresh={fresh.has(r.cve)} animate:flip={{ duration: 600 }} in:rise|global={{ delay: delay + i * 90, y: 22 }}
+    <div class="item tap" class:fresh={fresh.has(r.cve)} animate:flip={{ duration: 600 }} in:rise|global={{ delay: delay + Math.min(i, 8) * 90, y: 22 }}
       role="button" tabindex="0" onclick={() => open?.(kevDetail(r))} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && open?.(kevDetail(r))}>
       <div class="date">
         <span class="day">{shortDate(r.dateAdded)}</span>
@@ -40,7 +40,7 @@
       </div>
       <div class="epss">
         <span class="k">EPSS</span>
-        <Epss value={r.epss} delay={delay + 300 + i * 90} />
+        <Epss value={r.epss} delay={delay + 300 + Math.min(i, 8) * 90} />
       </div>
     </div>
   {/each}
@@ -63,9 +63,9 @@
   .due { font-size: 0.78em; color: var(--muted); }
   .due.soon { color: var(--ochre); font-weight: 600; }
   .what { min-width: 0; }
-  .product { font-size: 1.2em; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--paper-2); }
+  .product { font-size: 1.2em; letter-spacing: -0.01em; color: var(--paper-2); }
   .product b { color: var(--paper); font-weight: 560; }
-  .name { margin-top: 0.2em; font-size: 0.82em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .name { margin-top: 0.2em; font-size: 0.82em; color: var(--muted); line-height: 1.4; }
   .cve { color: var(--paper-2); font-weight: 600; margin-right: 0.6em; font-variant-numeric: tabular-nums; }
   .tag { font-size: 0.8em; font-weight: 700; font-stretch: 82%; letter-spacing: 0.08em; text-transform: uppercase; color: var(--signal); margin-right: 0.8em; }
   .epss { display: grid; gap: 0.2em; }

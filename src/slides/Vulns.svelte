@@ -5,6 +5,7 @@
   import Columns from '../lib/Columns.svelte';
   import SeverityBar from '../lib/SeverityBar.svelte';
   import Epss from '../lib/Epss.svelte';
+  import Scroll from '../lib/Scroll.svelte';
   import { getContext } from 'svelte';
   import { arr, uniqBy, fmt, ago } from '../lib/util.js';
   import { nvdDetail } from '../lib/details.js';
@@ -33,7 +34,7 @@
     return sum || selected.length ? { date: d.date, count: sum, segments } : { date: d.date, count: d.count, overlay: d.critical };
   }));
   const showing = $derived(selected.length ? `Viser ${selected.map((k) => LABEL[k]).join(' + ')}` : 'Siste 7 dager');
-  const crit = $derived(uniqBy(nvd?.critical, (c) => c.cve).slice(0, 5));
+  const crit = $derived(uniqBy(nvd?.critical, (c) => c.cve));
   const title = $derived(nvd ? `${fmt(nvd.bySeverity?.CRITICAL)} kritiske av ${fmt(nvd.total)} nye CVE-er siste 7 dager` : 'Nye sårbarheter');
   const score = (s) => (typeof s === 'number' ? s.toFixed(1).replace('.', ',') : '–');
 </script>
@@ -49,19 +50,21 @@
     </Card>
     <Card title="Høyest score" meta="CVSS ≥ 9,0 · EPSS fra FIRST" delay={600} state={st('nvd')}>
       {#if crit.length}
+        <Scroll>
         <div class="crit list">
           {#each crit as c, i (c.cve)}
-            <div class="item tap" class:fresh={fresh.has(c.cve)} in:rise|global={{ delay: 800 + i * 100, y: 20 }}
+            <div class="item tap" class:fresh={fresh.has(c.cve)} in:rise|global={{ delay: 800 + Math.min(i, 6) * 100, y: 20 }}
               role="button" tabindex="0" onclick={() => open?.(nvdDetail(c))} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && open?.(nvdDetail(c))}>
               <div class="score">{score(c.score)}</div>
               <div class="body">
                 <div class="top"><span class="id">{c.cve}</span><span class="when">{ago(c.published, now)}</span></div>
-                <p>{c.summary}</p>
+                <p>{c.description || c.summary}</p>
               </div>
-              <div class="e"><Epss value={c.epss} delay={1100 + i * 100} /></div>
+              <div class="e"><Epss value={c.epss} delay={1100 + Math.min(i, 6) * 100} /></div>
             </div>
           {/each}
         </div>
+        </Scroll>
       {:else}
         <p class="na">Ingen kritiske CVE-er i perioden, eller kilden er utilgjengelig.</p>
       {/if}
@@ -82,7 +85,7 @@
   .top { display: flex; justify-content: space-between; gap: 1em; }
   .id { font-weight: 650; }
   .when { color: var(--muted); font-size: 0.8em; white-space: nowrap; }
-  p { margin: 0.25em 0 0; font-size: 0.82em; color: var(--muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  p { margin: 0.25em 0 0; font-size: 0.82em; color: var(--muted); line-height: 1.4; }
   .na { color: var(--muted); margin: 0; }
   .crit .item.fresh { animation: fresh 6s ease-out; }
   .tap { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.15s; }

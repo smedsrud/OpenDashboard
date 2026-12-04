@@ -30,6 +30,18 @@ export function productName(vendor = '', product = '') {
   return product.toLowerCase().startsWith(vendor.toLowerCase()) ? product : `${vendor} ${product}`.trim();
 }
 
+let searchCache = null;
+/** Loads the search index once per data version (it is large, so only on demand). */
+export async function loadSearch(version) {
+  if (searchCache?.version === version) return searchCache.data;
+  const res = await fetch(`./search.json?v=${encodeURIComponent(version)}`, { cache: 'no-store', credentials: 'omit', redirect: 'error' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const d = await res.json();
+  if (!d || d.schema !== 1) throw new Error('Ukjent dataformat');
+  searchCache = { version, data: d };
+  return d;
+}
+
 export const arr = (x) => (Array.isArray(x) ? x : []);
 
 /** Drops items whose key is missing or already seen, so keyed {#each} blocks never throw. */
@@ -52,6 +64,8 @@ const dTime = new Intl.DateTimeFormat('nb-NO', { hour: '2-digit', minute: '2-dig
 const dFull = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const parse = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t) : null; };
+const dYear = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
+export const yearDate = (iso) => { const d = parse(iso); return d ? dYear.format(d) : '–'; };
 export const shortDate = (iso) => { const d = parse(iso); return d ? dShort.format(d).replace('.', '') : '–'; };
 export const time = (iso) => { const d = parse(iso); return d ? dTime.format(d) : '–'; };
 export const fullDate = (iso) => { const d = parse(iso); return d ? dFull.format(d) : '–'; };

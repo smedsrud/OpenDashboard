@@ -4,6 +4,7 @@
   import Card from '../lib/Card.svelte';
   import Columns from '../lib/Columns.svelte';
   import FeedList from '../lib/FeedList.svelte';
+  import Scroll from '../lib/Scroll.svelte';
   import { arr, n, fmt, ago } from '../lib/util.js';
   import { advisoryDetail } from '../lib/details.js';
 
@@ -31,7 +32,7 @@
       <div class="chart"><Columns series={rw?.daily} width={1060} height={360} fontSize={16} delay={1100} highlightLast average /></div>
     </Card>
     <Card title="Siste varsler" meta="NSM · CERT-EU · CISA" delay={1000} state={st('advisories')}>
-      <FeedList items={adv} {fresh} limit={6} delay={1200} empty="Ingen varsler tilgjengelig" />
+      <Scroll><FeedList items={adv} {fresh} limit={24} delay={1200} empty="Ingen varsler tilgjengelig" /></Scroll>
     </Card>
   </div>
 </div>

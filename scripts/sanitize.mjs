@@ -93,17 +93,17 @@ export function countryCode(value) {
  * Final pass over the complete output (also over previous data reused as fallback):
  * bounded depth/size, strings cleaned, any key named "url" re-checked against the allowlist.
  */
-export function deepClean(node, depth = 0) {
+export function deepClean(node, depth = 0, maxArray = 500) {
   if (depth > 8) return null;
   if (node === null || typeof node === 'boolean') return node;
   if (typeof node === 'number') return Number.isFinite(node) ? node : null;
-  if (typeof node === 'string') return text(node, 1200);
-  if (Array.isArray(node)) return node.slice(0, 500).map((v) => deepClean(v, depth + 1));
+  if (typeof node === 'string') return text(node, 6000);
+  if (Array.isArray(node)) return node.slice(0, maxArray).map((v) => deepClean(v, depth + 1, maxArray));
   if (typeof node === 'object') {
     const out = {};
     for (const [k, v] of Object.entries(node).slice(0, 100)) {
       if (!/^[A-Za-z0-9_]{1,40}$/.test(k)) continue;
-      out[k] = k === 'url' ? url(v) : deepClean(v, depth + 1);
+      out[k] = k === 'url' ? url(v) : deepClean(v, depth + 1, maxArray);
     }
     return out;
   }

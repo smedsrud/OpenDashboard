@@ -14,7 +14,7 @@
   <div class="list">
     {#each list as it, i (it.key)}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (role is button whenever tabindex is set) -->
-      <div class="item" class:fresh={fresh.has(it.key)} class:tap={!!it.detail} animate:flip={{ duration: 600 }} in:rise|global={{ delay: delay + i * 80, y: 18 }}
+      <div class="item" class:fresh={fresh.has(it.key)} class:tap={!!it.detail} animate:flip={{ duration: 600 }} in:rise|global={{ delay: delay + Math.min(i, 8) * 80, y: 18 }}
         role={it.detail ? 'button' : undefined} tabindex={it.detail ? 0 : undefined}
         onclick={() => it.detail && open?.(it.detail())}
         onkeydown={(e) => it.detail && (e.key === 'Enter' || e.key === ' ') && open?.(it.detail())}>
@@ -38,8 +38,8 @@
   .item:first-child { padding-top: 0; }
   .item:last-child { border-bottom: 0; }
   .main { flex: 1; min-width: 0; }
-  .title { font-size: 1em; font-weight: 500; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .meta { font-size: 0.78em; color: var(--muted); margin-top: 0.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .title { font-size: 1em; font-weight: 500; line-height: 1.3; }
+  .meta { font-size: 0.78em; color: var(--muted); margin-top: 0.2em; }
   .aside { color: var(--muted); font-size: 0.8em; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .badge {
     flex: none;

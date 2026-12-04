@@ -1,6 +1,7 @@
 <script>
   import { fade, fly } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
+  import Scroll from './Scroll.svelte';
 
   let { detail, onclose } = $props();
 </script>
@@ -17,6 +18,7 @@
     </button>
   </header>
 
+  <Scroll fill={false}>
   <div class="cols">
     {#if detail.facts.length}
       <dl>
@@ -37,6 +39,7 @@
       {/if}
     </div>
   </div>
+  </Scroll>
 </div>
 
 <style>
@@ -47,13 +50,14 @@
     top: 50%;
     translate: -50% -50%;
     width: 1360px;
-    max-height: 860px;
-    overflow: auto;
+    max-height: 900px;
+    display: flex;
+    flex-direction: column;
     background: var(--bg);
     border-top: 6px solid var(--signal);
     box-shadow: 0 30px 80px rgba(21, 19, 15, 0.25);
     z-index: 21;
-    padding: 44px 56px 36px;
+    padding: 44px 56px 28px;
     font-size: 22px;
   }
   header { display: flex; justify-content: space-between; gap: 40px; align-items: flex-start; }
@@ -72,7 +76,8 @@
   }
   .close:active { background: var(--rule-soft); }
   .close svg { width: 30px; height: 30px; stroke: var(--paper); stroke-width: 2; fill: none; }
-  .cols { display: grid; grid-template-columns: 480px 1fr; gap: 56px; margin-top: 36px; border-top: 2px solid var(--paper); padding-top: 28px; }
+  header { flex: none; padding-bottom: 28px; border-bottom: 2px solid var(--paper); }
+  .cols { display: grid; grid-template-columns: 480px 1fr; gap: 56px; padding: 28px 0 24px; }
   dl { margin: 0; display: grid; grid-template-columns: 1fr; }
   dt { font-size: 13px; color: var(--muted); margin-top: 18px; }
   dt:first-child { margin-top: 0; }

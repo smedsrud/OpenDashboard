@@ -4,6 +4,7 @@ import { writeFile, mkdir } from 'node:fs/promises';
 import { text, url, cve, date, day, num, countryCode, cwes, cvssVector, deepClean } from './sanitize.mjs';
 
 const OUT = new URL('../public/data.json', import.meta.url);
+const SEARCH_OUT = new URL('../public/search.json', import.meta.url);
 const PREVIOUS_URL = process.env.PREVIOUS_DATA_URL || '';
 const UA = 'opendashboard/1.0 (+https://github.com/smedsrud/OpenDashboard)';
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -56,8 +57,8 @@ async function fetchKev() {
     dateAdded: day(v.dateAdded),
     dueDate: day(v.dueDate, { allowFuture: true }),
     ransomware: String(v.knownRansomwareCampaignUse).toLowerCase() === 'known',
-    description: text(v.shortDescription, 600),
-    action: text(v.requiredAction, 900),
+    description: text(v.shortDescription, 4000),
+    action: text(v.requiredAction, 4000),
     cwes: cwes(v.cwes),
   })).filter((v) => v.cve && v.dateAdded);
 
@@ -83,6 +84,7 @@ async function fetchKev() {
     recent,
     weekly: weeks,
     topVendors90d: topN(tally(since(90), (v) => v.vendor), 8),
+    _all: [...items].sort((a, b) => b.dateAdded.localeCompare(a.dateAdded) || b.cve.localeCompare(a.cve)),
   };
 }
 
@@ -125,7 +127,7 @@ async function fetchNvd() {
     return {
       cve: cve(c.id), published: date(c.published), summary: text(desc?.value, 280),
       ...(nvdScore(c.metrics) || { score: null, severity: 'UNSCORED' }),
-      _detail: { description: text(desc?.value, 1000), cwes: cwes(weak), status: text(c.vulnStatus, 40), modified: date(c.lastModified) },
+      _detail: { description: text(desc?.value, 5000), cwes: cwes(weak), status: text(c.vulnStatus, 40), modified: date(c.lastModified) },
     };
   }).filter((v) => v.cve && v.published);
 
@@ -142,7 +144,12 @@ async function fetchNvd() {
     .sort((a, b) => b.score - a.score || b.published.localeCompare(a.published)).slice(0, 30)
     .map(({ _detail, ...v }) => ({ ...v, ..._detail }));
 
-  return { windowDays: 7, total: items.length, reported: totalResults, bySeverity, daily, critical };
+  // Search index: every critical and high CVE from the window, newest first.
+  const _index = items.filter((v) => v.severity === 'CRITICAL' || v.severity === 'HIGH')
+    .sort((a, b) => b.published.localeCompare(a.published))
+    .map(({ _detail, summary, ...v }) => ({ ...v, ..._detail, description: text(_detail.description, 1500) }));
+
+  return { windowDays: 7, total: items.length, reported: totalResults, bySeverity, daily, critical, _index };
 }
 
 // ---------- FIRST EPSS (enrichment) ----------
@@ -177,7 +184,7 @@ function normVictim(v) {
     sector: text(v.activity, 50) || null,
     discovered,
     attackdate: date(v.attackdate),
-    description: text(v.description, 700),
+    description: text(v.description, 5000),
     dataSize: text(v.data_size, 40) || null,
     url: url(v.url),
   };
@@ -219,6 +226,7 @@ async function fetchRansomware() {
     topSectors30d: topN(tally(last30, (v) => v.sector && v.sector !== 'Not Found' ? v.sector : null), 6),
     nordic30d: sorted.filter((v) => NORDIC.includes(v.country) && Date.parse(v.discovered) >= NOW - 30 * DAY).slice(0, 15),
     recent: sorted.slice(0, 25),
+    _all: sorted.filter((v) => Date.parse(v.discovered) >= NOW - 60 * DAY).map((v) => ({ ...v, description: text(v.description, 1500) })),
   };
 }
 
@@ -257,7 +265,7 @@ async function fetchFeed(feed) {
       title: text(decodeEntities(tag(b, 'title')), 180),
       url: href && new URL(href).hostname === feed.host ? href : null,
       published: date(tag(b, 'pubDate') || tag(b, 'published') || tag(b, 'updated') || tag(b, 'dc:date')),
-      description: text(decodeEntities(tag(b, 'description') || tag(b, 'summary') || tag(b, 'content')), 700),
+      description: text(decodeEntities(tag(b, 'description') || tag(b, 'summary') || tag(b, 'content')), 5000),
     };
   }).filter((a) => a.title && a.published);
 }
@@ -317,6 +325,18 @@ async function main() {
   data.epss = { sourceUpdated: data.epss?.sourceUpdated ?? null };
   data.status = status;
 
+  // Large lists for search go to a separate file that the page only loads when someone searches.
+  const search = {
+    schema: 1,
+    generatedAt: data.generatedAt,
+    kev: data.kev?._all || [],
+    nvd: data.nvd?._index || [],
+    ransomware: data.ransomware?._all || [],
+  };
+  if (data.kev) delete data.kev._all;
+  if (data.nvd) delete data.nvd._index;
+  if (data.ransomware) delete data.ransomware._all;
+
   const clean = deepClean(data);
   if (!clean.kev && !clean.nvd && !clean.ransomware) {
     console.error('No source succeeded and no fallback available; refusing to publish empty data.');
@@ -324,6 +344,7 @@ async function main() {
   }
   await mkdir(new URL('../public/', import.meta.url), { recursive: true });
   await writeFile(OUT, JSON.stringify(clean));
+  await writeFile(SEARCH_OUT, JSON.stringify(deepClean(search, 0, 5000)));
   console.log(Object.entries(status).map(([k, s]) => `${k}:${s.state}`).join('  '));
 }
 

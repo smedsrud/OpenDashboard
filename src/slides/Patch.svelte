@@ -4,6 +4,7 @@
   import Card from '../lib/Card.svelte';
   import Columns from '../lib/Columns.svelte';
   import KevRows from '../lib/KevRows.svelte';
+  import Scroll from '../lib/Scroll.svelte';
   import { arr, n, fmt, fullDate } from '../lib/util.js';
 
   let { data, fresh, st } = $props();
@@ -16,7 +17,7 @@
   <SlideHead number="02" {title} note={`Sortert etter dato lagt til. EPSS angir sannsynlighet for utnyttelse de neste 30 dagene. Katalog oppdatert ${fullDate(kev?.sourceUpdated)}.`} />
   <div class="grid">
     <Card delay={500} state={st('kev')}>
-      <KevRows rows={kev?.recent} {fresh} limit={7} delay={650} />
+      <Scroll><KevRows rows={kev?.recent} {fresh} limit={40} delay={650} /></Scroll>
     </Card>
     <div class="side">
       <BigNumber label="Totalt i katalogen" value={n(kev?.total)} sub={`${fmt(kev?.ransomwareTotal)} kjent brukt i ransomware`} size="m" delay={600} unavailable={!kev} />

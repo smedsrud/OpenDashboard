@@ -37,7 +37,9 @@ GitHub kjører planlagte jobber med noe forsinkelse, så reell frekvens er ofte 
 - `?slide=3` starter på en bestemt side, og `?pause` stopper rotasjonen. Begge er nyttige ved oppsett av skjermen.
 - Touch: sveip til venstre/høyre for å bytte side, eller trykk på et sidenavn. Knappene øverst er forrige, play/pause og neste.
 - Trykk på en oppføring for å åpne detaljer i en popup. Rotasjonen stopper da, og starter bare igjen med play.
-- Tastatur: piltastene bytter side, `p` veksler play/pause og `Esc` lukker popupen.
+- Søk (forstørrelsesglass, eller `/` på tastatur): søker fra 3 tegn i hele KEV-katalogen, kritiske og høye CVE-er siste 7 dager, ransomware-påstander siste 60 dager og varsler. Søkeindeksen (`search.json`) lastes bare når noen søker.
+- Lange lister og tekster scrolles ved å sveipe opp eller med musehjul. Scrolling pauser rotasjonen.
+- Tastatur: piltastene bytter side, `p` veksler play/pause og `Esc` lukker popup og søk.
 - Siden ser etter nye data hvert minutt. Nye oppføringer markeres en kort stund.
 
 ## Lokalt

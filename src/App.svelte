@@ -5,6 +5,7 @@
   import { slideIn, slideOut } from './lib/motion.js';
   import Ticker from './lib/Ticker.svelte';
   import Modal from './lib/Modal.svelte';
+  import Search from './lib/Search.svelte';
   import Overview from './slides/Overview.svelte';
   import Patch from './slides/Patch.svelte';
   import Ransomware from './slides/Ransomware.svelte';
@@ -20,6 +21,16 @@
     { id: 'nordic', label: 'Norden', component: Nordic },
   ];
   const SLIDE_MS = 16000;
+  /* global __APP_VERSION__, __APP_UPDATED__ */
+  const APP_VERSION = __APP_VERSION__;
+  const APP_UPDATED = __APP_UPDATED__;
+  // Same style as the rest of the line: 4.12.26 14:05 (Oslo time)
+  function stampDate(iso) {
+    const d = new Date(iso);
+    if (!Number.isFinite(d.getTime())) return '';
+    const p = Object.fromEntries(new Intl.DateTimeFormat('nb-NO', { timeZone: 'Europe/Oslo', day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(d).map((x) => [x.type, x.value]));
+    return `${p.day}.${p.month}.${p.year} ${p.hour}:${p.minute}`;
+  }
   const POLL_MS = 60000;
 
   // Optional, read-only URL flags for testing a screen: ?slide=3 and ?pause
@@ -35,6 +46,7 @@
   let cycle = $state(0);   // restarts the progress bar
   let paused = $state(params.has('pause'));
   let detail = $state(null);
+  let searching = $state(false);
   let fresh = $state(new Set());
   let toast = $state(false);
   let seen = null;
@@ -73,7 +85,7 @@
   let timer;
   function schedule() {
     clearTimeout(timer);
-    if (!paused && !detail && data) timer = setTimeout(() => go(1), SLIDE_MS);
+    if (!paused && !detail && !searching && data) timer = setTimeout(() => go(1), SLIDE_MS);
   }
   // Pages slide horizontally in the direction of travel: forward comes in from the right.
   function show(i, direction) {
@@ -99,6 +111,8 @@
   setContext('openDetail', openDetail);
   setContext('pause', pause);
   const closeDetail = () => (detail = null);
+  function openSearch() { pause(); searching = true; }
+  const closeSearch = () => (searching = false);
 
   // Swipe: horizontal drag on the page area. A swipe swallows the click that may follow it.
   let start = null;
@@ -122,7 +136,10 @@
     const tick = setInterval(() => (now = Date.now()), 1000);
     const onKey = (e) => {
       if (e.key === 'Escape' && detail) return closeDetail();
-      if (detail) return;
+      if (e.key === 'Escape' && searching) return closeSearch();
+      if (detail || searching) return;
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.key === '/') { e.preventDefault(); return openSearch(); }
       if (e.key === 'ArrowRight') go(1);
       else if (e.key === 'ArrowLeft') go(-1);
       else if (e.key === 'p') toggle();
@@ -149,7 +166,7 @@
       <span class="mark"></span>
       <div>
         <div class="name">Åpent trusselbilde</div>
-        <div class="stamp">created 4.12.26 12:34 - published 4.12.26 13:01</div>
+        <div class="stamp">App v{APP_VERSION} · created 4.12.26 12:34 - published 4.12.26 13:01 - updated {stampDate(APP_UPDATED)}</div>
       </div>
     </div>
 
@@ -168,6 +185,9 @@
     </nav>
 
     <div class="controls">
+      <button class="ctl search" onclick={openSearch} aria-label="Søk">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 L21 21" /></svg>
+      </button>
       <button class="ctl" onclick={() => go(-1)} aria-label="Forrige side">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" /></svg>
       </button>
@@ -207,6 +227,7 @@
     {/if}
     {#if toast}<div class="toast caps" transition:fade={{ duration: 400 }}>Nye data</div>{/if}
   </main>
+  {#if searching && data}<Search {data} onopen={openDetail} onclose={closeSearch} />{/if}
   {#if detail}<Modal {detail} onclose={closeDetail} />{/if}
 
   <Ticker items={tickerItems} />
@@ -267,6 +288,7 @@
   .ctl:active { background: var(--rule-soft); }
   .ctl svg { width: 26px; height: 26px; fill: none; stroke: var(--paper); stroke-width: 2; }
   .ctl .solid { fill: var(--paper); stroke: none; }
+  .ctl.search { margin-right: 14px; }
   .ctl.main { width: 72px; height: 72px; border-color: var(--paper); }
   .ctl.main.is-paused { background: var(--signal); border-color: var(--signal); }
   .ctl.main.is-paused .solid { fill: var(--bg); }
