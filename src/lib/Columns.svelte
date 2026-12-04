@@ -1,5 +1,6 @@
 <script>
   import Column from './Column.svelte';
+  import StackColumn from './StackColumn.svelte';
   import { uniqBy, n, fmt, shortDate } from './util.js';
 
   // series: [{ date, count, overlay? }]
@@ -30,6 +31,9 @@
     <text class="tick" x={PAD_L - 12} y={base - t * scale + fontSize * 0.35} text-anchor="end" font-size={fontSize}>{fmt(t)}</text>
   {/each}
   {#each rows as r, i (r.date)}
+    {#if r.segments}
+      <StackColumn x={PAD_L + i * step + (step - bw) / 2} width={bw} {base} {scale} segments={r.segments} delay={delay + i * 28} {fontSize} {values} />
+    {:else}
     <Column
       x={PAD_L + i * step + (step - bw) / 2}
       width={bw}
@@ -43,6 +47,7 @@
       hot={highlightLast && i === rows.length - 1}
       {tone}
     />
+    {/if}
     {#if (rows.length - 1 - i) % labelEvery === 0}
       <text class="xl" x={PAD_L + i * step + step / 2} y={height - 8} text-anchor="middle" font-size={fontSize}>{shortDate(r.date)}</text>
     {/if}

@@ -63,7 +63,7 @@
   .sw { display: inline-block; width: 0.65em; height: 0.65em; margin-right: 0.5em; }
   .sev-c { fill: var(--signal); background: var(--signal); }
   .sev-h { fill: var(--ochre); background: var(--ochre); }
-  .sev-m { fill: var(--bar); background: var(--bar); }
+  .sev-m { fill: var(--paper-2); background: var(--paper-2); }
   .sev-l { fill: var(--bar-dim); background: var(--bar-dim); }
-  .sev-u { fill: var(--rule); background: var(--rule); }
+  .sev-u { fill: #e3ded4; background: #e3ded4; }
 </style>

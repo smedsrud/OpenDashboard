@@ -24,10 +24,14 @@
     else selected = selected.includes(k) ? selected.filter((x) => x !== k) : [...selected, k];
     if (selected.length === Object.keys(FIELD).length) selected = [];
   }
-  const daily = $derived(arr(nvd?.daily).map((d) => selected.length
-    ? { date: d.date, count: selected.reduce((s, k) => s + (Number(d[FIELD[k]]) || 0), 0), overlay: 0 }
-    : { date: d.date, count: d.count, overlay: d.critical }));
-  const tone = $derived(selected.length === 1 ? TONE[selected[0]] : '');
+  // Stacked by severity, critical at the bottom. Hidden severities animate to zero.
+  const on = (k) => !selected.length || selected.includes(k);
+  const daily = $derived(arr(nvd?.daily).map((d) => {
+    const segments = Object.keys(FIELD).map((k) => ({ tone: TONE[k], value: on(k) ? Number(d[FIELD[k]]) || 0 : 0 }));
+    const sum = segments.reduce((s, x) => s + x.value, 0);
+    // Older data without per-severity counts: fall back to the plain total.
+    return sum || selected.length ? { date: d.date, count: sum, segments } : { date: d.date, count: d.count, overlay: d.critical };
+  }));
   const showing = $derived(selected.length ? `Viser ${selected.map((k) => LABEL[k]).join(' + ')}` : 'Siste 7 dager');
   const crit = $derived(uniqBy(nvd?.critical, (c) => c.cve).slice(0, 5));
   const title = $derived(nvd ? `${fmt(nvd.bySeverity?.CRITICAL)} kritiske av ${fmt(nvd.total)} nye CVE-er siste 7 dager` : 'Nye sårbarheter');
@@ -35,11 +39,11 @@
 </script>
 
 <div class="slide">
-  <SlideHead number="04" {title} note="Publisert i National Vulnerability Database. Trykk på en alvorlighetsgrad under grafen for å vise bare den." />
+  <SlideHead number="04" {title} note="Publisert i National Vulnerability Database, fordelt på alvorlighetsgrad. Trykk på en grad under grafen for å vise bare den." />
   <div class="grid">
     <Card title="Publisert per dag" meta={showing} delay={500} state={st('nvd')}>
       <div class="split">
-        <div class="chart"><Columns series={daily} width={820} height={340} fontSize={17} delay={700} values {tone} /></div>
+        <div class="chart"><Columns series={daily} width={820} height={340} fontSize={17} delay={700} values /></div>
         <SeverityBar counts={nvd?.bySeverity} delay={1100} {selected} ontoggle={toggle} />
       </div>
     </Card>
