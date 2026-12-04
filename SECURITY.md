@@ -23,7 +23,9 @@ Upstream-data, særlig påstander fra lekkasjesider og RSS, behandles som fiendt
 
 - Alle felt valideres mot forventet type og format (CVE-ID, ISO-dato, landkode, tall i gyldig område).
 - Tekst renses: HTML-tagger, kontrolltegn og bidi-tegn fjernes, og lengden begrenses.
-- Lenker beholdes bare hvis de er `https:` til en eksplisitt allowlist av domener. Ofrenes egne domener og lekkasjesider lenkes aldri.
+- Kildelenker (NVD, CISA, NSM, CERT-EU, ransomware.live) beholdes bare hvis de er `https:` til en eksplisitt allowlist av domener.
+- Referanselenker (leverandørers advisories) tas bare fra CISA KEV og NVD. De må være `https:` til et vanlig domenenavn: ingen IP-adresser, porter eller brukernavn/passord i URL-en.
+- Ofrenes egne domener, skjermbilder og lekkasjesider (onion) lenkes aldri.
 - RSS med DTD eller entity-definisjoner avvises (XXE).
 - Responsstørrelse og timeout er begrenset.
 - Hvis en kilde feiler, brukes forrige versjon i inntil tre døgn (merket «mellomlagret»), ellers vises kilden som utilgjengelig.
@@ -34,7 +36,7 @@ Upstream-data, særlig påstander fra lekkasjesider og RSS, behandles som fiendt
 - Streng Content Security Policy: `default-src 'none'`, og script, stil, font og data kun fra `'self'`. Ingen inline-script, ingen eksterne kall.
 - Fonten er self-hosted. Ingen CDN, analytics eller tredjepartsressurser.
 - All tekst rendres som tekst (Svelte escaper). `{@html}` brukes ikke.
-- Kiosk-visningen har ingen lenker. Lenker i dataene er likevel validert mot allowlisten i pipelinen.
+- Lenker vises bare i detaljpopupen. De valideres på nytt i nettleseren og åpnes i nytt vindu med `rel="noopener noreferrer"` og `referrerpolicy="no-referrer"`, så den eksterne siden ikke får tilgang til dashboardet. Et sveip som starter på en lenke, åpner den ikke.
 - `referrer: no-referrer`.
 
 ## Begrensninger

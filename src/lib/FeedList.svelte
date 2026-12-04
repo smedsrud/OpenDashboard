@@ -8,6 +8,11 @@
 
   let { items = [], fresh = new Set(), empty = 'Ingen oppføringer', delay = 0, limit = 8 } = $props();
   const list = $derived(uniqBy(items, (i) => i.key).slice(0, limit));
+  function openAt(i) {
+    const withDetail = list.filter((x) => x.detail);
+    const pos = withDetail.indexOf(list[i]);
+    open?.(list[i].detail(), withDetail.map((x) => x.detail), pos);
+  }
 </script>
 
 {#if list.length}
@@ -16,8 +21,8 @@
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (role is button whenever tabindex is set) -->
       <div class="item" class:fresh={fresh.has(it.key)} class:tap={!!it.detail} animate:flip={{ duration: 600 }} in:rise|global={{ delay: delay + Math.min(i, 8) * 80, y: 18 }}
         role={it.detail ? 'button' : undefined} tabindex={it.detail ? 0 : undefined}
-        onclick={() => it.detail && open?.(it.detail())}
-        onkeydown={(e) => it.detail && (e.key === 'Enter' || e.key === ' ') && open?.(it.detail())}>
+        onclick={() => it.detail && openAt(i)}
+        onkeydown={(e) => it.detail && (e.key === 'Enter' || e.key === ' ') && openAt(i)}>
         {#if it.badge}<span class="badge">{it.badge}</span>{/if}
         <div class="main">
           <div class="title">{it.title}</div>

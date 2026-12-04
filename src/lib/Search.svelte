@@ -127,8 +127,8 @@
       {#each results as g (g.id)}
         <section>
           <h3 class="caps">{g.label}<span>{g.total > g.hits.length ? `${g.hits.length} av ${g.total}` : g.total}</span></h3>
-          {#each g.hits as it (it.key)}
-            <div class="hit" role="button" tabindex="0" onclick={() => onopen(it.detail())} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onopen(it.detail())}>
+          {#each g.hits as it, j (it.key)}
+            <div class="hit" role="button" tabindex="0" onclick={() => onopen(it.detail(), g.hits.map((h) => h.detail), j)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onopen(it.detail(), g.hits.map((h) => h.detail), j)}>
               <div class="main">
                 <div class="title">{it.title}{#if it.flag}<span class="flag caps">{it.flag}</span>{/if}</div>
                 {#if it.sub}<div class="sub">{it.sub}</div>{/if}

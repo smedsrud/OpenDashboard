@@ -23,7 +23,7 @@
   {#each list as r, i (r.cve)}
     {@const d = due(r.dueDate)}
     <div class="item tap" class:fresh={fresh.has(r.cve)} animate:flip={{ duration: 600 }} in:rise|global={{ delay: delay + Math.min(i, 8) * 90, y: 22 }}
-      role="button" tabindex="0" onclick={() => open?.(kevDetail(r))} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && open?.(kevDetail(r))}>
+      role="button" tabindex="0" onclick={() => open?.(kevDetail(r), list.map((x) => () => kevDetail(x)), i)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && open?.(kevDetail(r), list.map((x) => () => kevDetail(x)), i)}>
       <div class="date">
         <span class="day">{shortDate(r.dateAdded)}</span>
         <span class="due {d.cls}">{d.text}</span>

@@ -14,6 +14,18 @@ export function safeUrl(value) {
   }
 }
 
+/** Vendor/reference links from CISA and NVD: any real domain, https only. Re-checked here. */
+export function extUrl(value) {
+  if (typeof value !== 'string' || value.length > 500) return null;
+  try {
+    const u = new URL(value);
+    if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
+    return /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname) ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const CVE_RE = /^CVE-\d{4}-\d{4,7}$/;
 export const nvdLink = (id) => (CVE_RE.test(id) ? `https://nvd.nist.gov/vuln/detail/${id}` : null);
 

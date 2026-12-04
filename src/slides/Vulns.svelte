@@ -54,7 +54,7 @@
         <div class="crit list">
           {#each crit as c, i (c.cve)}
             <div class="item tap" class:fresh={fresh.has(c.cve)} in:rise|global={{ delay: 800 + Math.min(i, 6) * 100, y: 20 }}
-              role="button" tabindex="0" onclick={() => open?.(nvdDetail(c))} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && open?.(nvdDetail(c))}>
+              role="button" tabindex="0" onclick={() => open?.(nvdDetail(c), crit.map((x) => () => nvdDetail(x)), i)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && open?.(nvdDetail(c), crit.map((x) => () => nvdDetail(x)), i)}>
               <div class="score">{score(c.score)}</div>
               <div class="body">
                 <div class="top"><span class="id">{c.cve}</span><span class="when">{ago(c.published, now)}</span></div>

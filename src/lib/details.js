@@ -1,13 +1,15 @@
 // Builds the content for the detail popup from validated data. All values render as text;
 // source addresses are shown, never opened, so the kiosk cannot be navigated away.
-import { safeUrl, nvdLink, shortDate, fullDate, pct, country, productName } from './util.js';
+import { safeUrl, extUrl, nvdLink, shortDate, fullDate, pct, country, productName } from './util.js';
 
-const displayUrl = (u) => {
-  const safe = safeUrl(u);
-  if (!safe) return null;
-  const x = new URL(safe);
-  return (x.host + x.pathname).replace(/\/$/, '');
+const label = (href) => {
+  const x = new URL(href);
+  const text = (x.host.replace(/^www\./, '') + x.pathname).replace(/\/$/, '');
+  return text.length > 70 ? `${text.slice(0, 69)}…` : text;
 };
+// Source pages (fixed allowlist) and reference links (any https domain) as { label, href }.
+const source = (u) => { const href = safeUrl(u); return href ? { label: label(href), href } : null; };
+const refs = (list) => (Array.isArray(list) ? list : []).map(extUrl).filter(Boolean).map((href) => ({ label: label(href), href }));
 const facts = (pairs) => pairs.filter(([, v]) => v !== null && v !== undefined && v !== '' && v !== '–');
 const epssText = (e, p) => (typeof e === 'number' ? `${pct(e)}${typeof p === 'number' ? ` (høyere enn ${Math.round(p * 100)} % av alle CVE-er)` : ''}` : null);
 const score = (s) => (typeof s === 'number' ? s.toFixed(1).replace('.', ',') : null);
@@ -28,7 +30,8 @@ export function kevDetail(r) {
       ['Beskrivelse', r.description],
       ['Påkrevd tiltak', r.action],
     ].filter(([, t]) => t),
-    sources: [displayUrl(nvdLink(r.cve)), 'cisa.gov/known-exploited-vulnerabilities-catalog'].filter(Boolean),
+    sources: [source(nvdLink(r.cve)), source('https://www.cisa.gov/known-exploited-vulnerabilities-catalog')].filter(Boolean),
+    refs: refs(r.refs),
     flag: r.ransomware ? 'Ransomware' : '',
   };
 }
@@ -48,7 +51,8 @@ export function nvdDetail(c) {
       ['Svakhet', (c.cwes || []).join(', ')],
     ]),
     body: [['Beskrivelse', c.description || c.summary]].filter(([, t]) => t),
-    sources: [displayUrl(nvdLink(c.cve))].filter(Boolean),
+    sources: [source(nvdLink(c.cve))].filter(Boolean),
+    refs: refs(c.refs),
     flag: '',
   };
 }
@@ -69,7 +73,8 @@ export function victimDetail(v) {
       ['Beskrivelse', v.description],
       ['Merk', 'Påstanden er publisert av en kriminell gruppe og er ikke bekreftet. Virksomheten kan være feilaktig oppgitt.'],
     ].filter(([, t]) => t),
-    sources: [displayUrl(v.url) || 'ransomware.live'].filter(Boolean),
+    sources: [source(v.url) || source('https://www.ransomware.live/')].filter(Boolean),
+    refs: [],
     flag: '',
   };
 }
@@ -80,7 +85,8 @@ export function advisoryDetail(a) {
     subtitle: '',
     facts: facts([['Publisert', fullDate(a.published)], ['Utgiver', a.source]]),
     body: [['Sammendrag', a.description]].filter(([, t]) => t),
-    sources: [displayUrl(a.url)].filter(Boolean),
+    sources: [source(a.url)].filter(Boolean),
+    refs: [],
     flag: '',
   };
 }

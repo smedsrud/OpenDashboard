@@ -1,7 +1,7 @@
 // Collects open threat data, validates it and writes public/data.json.
 // No API keys, no third-party packages. Runs in GitHub Actions every 5 minutes.
 import { writeFile, mkdir } from 'node:fs/promises';
-import { text, url, cve, date, day, num, countryCode, cwes, cvssVector, deepClean } from './sanitize.mjs';
+import { text, url, extUrls, cve, date, day, num, countryCode, cwes, cvssVector, deepClean } from './sanitize.mjs';
 
 const OUT = new URL('../public/data.json', import.meta.url);
 const SEARCH_OUT = new URL('../public/search.json', import.meta.url);
@@ -60,6 +60,7 @@ async function fetchKev() {
     description: text(v.shortDescription, 4000),
     action: text(v.requiredAction, 4000),
     cwes: cwes(v.cwes),
+    refs: extUrls(String(v.notes || '').split(/[;\s]+/).filter((x) => !x.includes('nvd.nist.gov/vuln/detail'))),
   })).filter((v) => v.cve && v.dateAdded);
 
   const since = (days) => items.filter((v) => Date.parse(v.dateAdded) >= NOW - days * DAY);
@@ -127,7 +128,7 @@ async function fetchNvd() {
     return {
       cve: cve(c.id), published: date(c.published), summary: text(desc?.value, 280),
       ...(nvdScore(c.metrics) || { score: null, severity: 'UNSCORED' }),
-      _detail: { description: text(desc?.value, 5000), cwes: cwes(weak), status: text(c.vulnStatus, 40), modified: date(c.lastModified) },
+      _detail: { description: text(desc?.value, 5000), cwes: cwes(weak), status: text(c.vulnStatus, 40), modified: date(c.lastModified), refs: extUrls((Array.isArray(c.references) ? c.references : []).map((r) => r?.url)) },
     };
   }).filter((v) => v.cve && v.published);
 

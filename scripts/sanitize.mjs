@@ -37,6 +37,27 @@ export function isSafeUrl(value) {
   }
 }
 
+/**
+ * External reference links (vendor advisories) as given by CISA KEV and NVD.
+ * Any host is allowed, but only plain https URLs: no credentials, no ports, no IP addresses.
+ */
+export function extUrl(value) {
+  const s = typeof value === 'string' ? value.trim() : '';
+  if (!s || s.length > 500) return null;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname)) return null; // real domain names only
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
+export function extUrls(list, max = 6) {
+  return [...new Set((Array.isArray(list) ? list : []).map(extUrl).filter(Boolean))].slice(0, max);
+}
+
 export function url(value) {
   const s = typeof value === 'string' ? value.trim() : '';
   return isSafeUrl(s) ? new URL(s).href : null;
@@ -103,7 +124,7 @@ export function deepClean(node, depth = 0, maxArray = 500) {
     const out = {};
     for (const [k, v] of Object.entries(node).slice(0, 100)) {
       if (!/^[A-Za-z0-9_]{1,40}$/.test(k)) continue;
-      out[k] = k === 'url' ? url(v) : deepClean(v, depth + 1, maxArray);
+      out[k] = k === 'url' ? url(v) : k === 'refs' ? extUrls(v) : deepClean(v, depth + 1, maxArray);
     }
     return out;
   }

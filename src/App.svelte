@@ -103,14 +103,29 @@
   const toggle = () => (paused ? play() : pause());
 
   // Opening details always stops the rotation. It only starts again when someone presses play.
-  function openDetail(d) {
+  // siblings: builder functions for the list the item was opened from, so the popup
+  // can step to the next/previous item by swipe, arrow buttons or arrow keys.
+  let siblings = $state([]);
+  let pos = $state(0);
+  let detailDir = $state(1);
+  function openDetail(d, list = [], i = 0) {
     if (!d) return;
     pause();
+    siblings = Array.isArray(list) ? list : [];
+    pos = i;
+    detailDir = 1;
     detail = d;
+  }
+  function stepDetail(step) {
+    const next = pos + step;
+    if (next < 0 || next >= siblings.length) return;
+    detailDir = step;
+    pos = next;
+    detail = siblings[next]();
   }
   setContext('openDetail', openDetail);
   setContext('pause', pause);
-  const closeDetail = () => (detail = null);
+  const closeDetail = () => { detail = null; siblings = []; };
   function openSearch() { pause(); searching = true; }
   const closeSearch = () => (searching = false);
 
@@ -136,6 +151,8 @@
     const tick = setInterval(() => (now = Date.now()), 1000);
     const onKey = (e) => {
       if (e.key === 'Escape' && detail) return closeDetail();
+      if (detail && e.key === 'ArrowRight') return stepDetail(1);
+      if (detail && e.key === 'ArrowLeft') return stepDetail(-1);
       if (e.key === 'Escape' && searching) return closeSearch();
       if (detail || searching) return;
       if (e.target instanceof HTMLInputElement) return;
@@ -228,7 +245,7 @@
     {#if toast}<div class="toast caps" transition:fade={{ duration: 400 }}>Nye data</div>{/if}
   </main>
   {#if searching && data}<Search {data} onopen={openDetail} onclose={closeSearch} />{/if}
-  {#if detail}<Modal {detail} onclose={closeDetail} />{/if}
+  {#if detail}<Modal {detail} {pos} count={siblings.length} dir={detailDir} onstep={stepDetail} onclose={closeDetail} />{/if}
 
   <Ticker items={tickerItems} />
 </div>
