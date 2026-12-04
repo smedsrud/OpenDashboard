@@ -6,6 +6,8 @@
   import Ticker from './lib/Ticker.svelte';
   import Modal from './lib/Modal.svelte';
   import VKeyboard from './lib/VKeyboard.svelte';
+  import Bulletin from './lib/Bulletin.svelte';
+  import { bulletinTime } from './lib/bulletin.js';
   import { kb } from './lib/keyboard.svelte.js';
   import Overview from './slides/Overview.svelte';
   import Patch from './slides/Patch.svelte';
@@ -47,6 +49,8 @@
   let cycle = $state(0);   // restarts the progress bar
   let paused = $state(params.has('pause'));
   let detail = $state(null);
+  let bulletin = $state(false);
+  const showBulletinIcon = $derived(params.has('bulletin') || bulletinTime(now));
   let fresh = $state(new Set());
   let toast = $state(false);
   let seen = null;
@@ -167,6 +171,7 @@
     const tick = setInterval(() => (now = Date.now()), 1000);
     const onKey = (e) => {
       if (e.key === 'Escape' && detail) return closeDetail();
+      if (e.key === 'Escape' && bulletin) return (bulletin = false);
       if (detail && e.key === 'ArrowRight') return stepDetail(1);
       if (detail && e.key === 'ArrowLeft') return stepDetail(-1);
       if (detail) return;
@@ -233,12 +238,21 @@
     </div>
 
     <div class="time">
+      {#if showBulletinIcon && data}
+        <button class="news" onclick={() => { pause(); bulletin = true; }} aria-label="Helgebulletin">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2V5z" /><path d="M17 9h3v8a2 2 0 0 1-2 2h-1" /><path d="M7 8h7M7 11h7M7 14h4" /></svg>
+          <span class="badge" aria-hidden="true"></span>
+          <span class="caps">Helgen</span>
+        </button>
+      {/if}
+      <div class="clockwrap">
       <div class="clock">{clock}</div>
       <div class="meta">
         <span class="today">{today}</span>
         {#if data}
           <span class="data"><span class="dot" class:warn={!!error}></span>Data {ago(data.generatedAt, now)}</span>
         {/if}
+      </div>
       </div>
     </div>
   </header>
@@ -256,6 +270,7 @@
     {#if toast}<div class="toast caps" transition:fade={{ duration: 400 }}>Nye data</div>{/if}
   </main>
   {#if kb.open}<VKeyboard />{/if}
+  {#if bulletin && data}<Bulletin {data} onopen={openDetail} onclose={() => (bulletin = false)} />{/if}
   {#if detail}<Modal {detail} {pos} count={siblings.length} dir={detailDir} onstep={stepDetail} onclose={closeDetail} onitem={openListItem} canBack={history.length > 0} onback={back} />{/if}
 
   <Ticker items={tickerItems} />
@@ -278,7 +293,7 @@
 
   .bar {
     display: grid;
-    grid-template-columns: 360px 1fr auto 300px;
+    grid-template-columns: 360px 1fr auto auto;
     column-gap: 36px;
     align-items: center;
     padding: 0 64px;
@@ -322,9 +337,24 @@
   .state { font-size: 12px; color: var(--muted); width: 70px; margin-left: 8px; }
   .content { touch-action: none; user-select: none; -webkit-user-select: none; }
 
-  .time { justify-self: end; text-align: right; }
+  .time { justify-self: end; text-align: right; display: flex; align-items: center; gap: 22px; }
+  .news {
+    all: unset;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 8px 10px;
+    border: 1px solid var(--rule);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .news:active { background: var(--rule-soft); }
+  .news svg { width: 30px; height: 30px; fill: none; stroke: var(--paper); stroke-width: 1.7; stroke-linejoin: round; }
+  .news .caps { font-size: 10px; color: var(--paper-2); }
+  .badge { position: absolute; top: 5px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--signal); }
   .clock { font-size: 46px; font-weight: 300; font-stretch: 112%; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
-  .meta { margin-top: 6px; font-size: 15px; color: var(--muted); display: flex; gap: 16px; justify-content: flex-end; }
+  .meta { white-space: nowrap; margin-top: 6px; font-size: 15px; color: var(--muted); display: flex; gap: 16px; justify-content: flex-end; }
   .today { }
   .data { display: inline-flex; align-items: center; gap: 8px; }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sage); }

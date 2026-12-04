@@ -207,7 +207,7 @@ async function updateNvdYear(prev) {
   const cache = new Map((Array.isArray(prev?.months) ? prev.months : [])
     .filter((m) => m && /^\d{4}-\d{2}$/.test(m.month) && keys.includes(m.month)).map((m) => [m.month, m]));
   const fresh = (k) => cache.get(k)?.fetchedAt && Date.parse(cache.get(k).fetchedAt) >= monthStart;
-  const due = [...keys].reverse().filter((k) => !fresh(k)).slice(0, 2); // newest first
+  const due = [...keys].reverse().filter((k) => !fresh(k)).slice(0, 4); // newest first
 
   // Time budget so a slow NVD can never make the whole run long. A month is only stored
   // when all its counts are in; what does not fit is fetched next run.
