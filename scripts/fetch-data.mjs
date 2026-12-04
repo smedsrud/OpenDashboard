@@ -5,7 +5,7 @@ import { text, url, cve, date, day, num, countryCode, deepClean } from './saniti
 
 const OUT = new URL('../public/data.json', import.meta.url);
 const PREVIOUS_URL = process.env.PREVIOUS_DATA_URL || '';
-const UA = 'opendashboard/1.0 (+https://github.com/smedsrud/opendashboard)';
+const UA = 'opendashboard/1.0 (+https://github.com/smedsrud/OpenDashboard)';
 const MAX_BYTES = 25 * 1024 * 1024;
 const NOW = Date.now();
 const DAY = 86400e3;

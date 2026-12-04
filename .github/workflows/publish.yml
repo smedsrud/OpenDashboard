@@ -35,7 +35,7 @@ jobs:
       - name: Hent og valider data
         run: node scripts/fetch-data.mjs
         env:
-          PREVIOUS_DATA_URL: https://smedsrud.github.io/opendashboard/data.json
+          PREVIOUS_DATA_URL: https://smedsrud.github.io/OpenDashboard/data.json
 
       - name: Bygg
         run: npm run build

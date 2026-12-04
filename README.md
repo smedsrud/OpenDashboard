@@ -2,7 +2,7 @@
 
 Et dashboard som viser utnyttede sårbarheter, nye CVE-er, ransomware-påstander og varsler fra åpne kilder. Det er en POC: statisk Svelte-side på GitHub Pages, oppdatert hvert femte minutt av GitHub Actions.
 
-**Live:** https://smedsrud.github.io/opendashboard/
+**Live:** https://smedsrud.github.io/OpenDashboard/
 
 ## Kilder
 
