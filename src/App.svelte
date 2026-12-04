@@ -4,6 +4,7 @@
   import { fit } from './lib/fit.js';
   import { slideIn, slideOut } from './lib/motion.js';
   import Ticker from './lib/Ticker.svelte';
+  import { lastDay, nordic } from './lib/ticker.js';
   import Modal from './lib/Modal.svelte';
   import VKeyboard from './lib/VKeyboard.svelte';
   import Bulletin from './lib/Bulletin.svelte';
@@ -184,16 +185,11 @@
     return () => { clearInterval(poll); clearInterval(tick); clearTimeout(timer); window.removeEventListener('keydown', onKey); };
   });
 
-  function interleave(...lists) {
-    const out = [];
-    for (let i = 0; i < Math.max(...lists.map((l) => l.length)); i++) for (const l of lists) if (l[i]) out.push(l[i]);
-    return out;
-  }
-  const tickerItems = $derived(interleave(
-    arr(data?.ransomware?.recent).slice(0, 12).map((v) => ({ kind: `Ransomware · ${v.group}`, tone: 'red', text: `${v.victim}${v.country ? ` (${country(v.country)})` : ''}` })),
-    arr(data?.kev?.recent).slice(0, 8).map((v) => ({ kind: 'KEV', tone: 'amber', text: `${v.cve} · ${productName(v.vendor, v.product)}` })),
-    arr(data?.advisories?.items).slice(0, 8).map((a) => ({ kind: a.source, tone: '', text: a.title })),
-  ));
+  const tickerSegments = $derived(data ? [
+    { label: 'Siste døgn', items: lastDay(data, now) },
+    { label: 'Norden', items: nordic(data, now) },
+  ] : []);
+
 </script>
 
 <div class="stage" use:fit>
@@ -273,7 +269,7 @@
   {#if bulletin && data}<Bulletin {data} onopen={openDetail} onclose={() => (bulletin = false)} />{/if}
   {#if detail}<Modal {detail} {pos} count={siblings.length} dir={detailDir} onstep={stepDetail} onclose={closeDetail} onitem={openListItem} canBack={history.length > 0} onback={back} />{/if}
 
-  <Ticker items={tickerItems} />
+  <Ticker segments={tickerSegments} hold={!!detail || bulletin} onopen={openDetail} />
 </div>
 
 <style>

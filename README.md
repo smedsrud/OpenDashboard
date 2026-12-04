@@ -37,6 +37,7 @@ GitHub kjører planlagte jobber med noe forsinkelse, så reell frekvens er ofte 
 - `?slide=3` starter på en bestemt side, og `?pause` stopper rotasjonen. Begge er nyttige ved oppsett av skjermen.
 - Touch: sveip til venstre/høyre for å bytte side, eller trykk på et sidenavn. Knappene øverst er forrige, play/pause og neste.
 - Trykk på en oppføring for å åpne detaljer i en popup. Rotasjonen stopper da, og starter bare igjen med play.
+- Nyhetsbåndet nederst veksler mellom «Siste døgn» (nye KEV-oppføringer, kritiske CVE-er, ransomware-ofre og varsler siste 24 timer) og «Norden» (nordiske ofre og NSM-varsler). Hvert element kan trykkes for detaljer. Båndet stopper når man holder over eller berører det, og mens en popup er åpen.
 - Mandager fra kl. 06 vises et avisikon ved klokka. Det åpner en helgebulletin (fredag 16:00 – mandag 08:00) med nye KEV-oppføringer, kritiske CVE-er, ransomware-ofre (Norden uthevet), varsler og det som er fjernet fra kildene. `?bulletin` viser ikonet uansett dag, for testing.
 - Sårbarheter har knappene «7 dager» og «1 år». Årsvisningen viser de 12 siste hele månedene etter CVSS v3. Tallene hentes én gang i måneden (fra den 1., fire måneder per kjøring) og lagres i mellomtiden.
 - Hver liste har et søkefelt som filtrerer fra 3 tegn. KEV-listen søker i hele katalogen. Tastaturikonet åpner et flytende skjermtastatur som kan dras rundt.
