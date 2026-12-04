@@ -184,6 +184,53 @@ async function fetchNvd() {
   return { windowDays: 7, removedCount: gone.length, total: items.length, reported: totalResults, bySeverity, daily, critical, _index };
 }
 
+// ---------- NVD, last 12 months (counts per month and CVSS v3 severity) ----------
+// Too much to fetch every run, so month counts are cached in data.json and refreshed a little
+// at a time: the current month at most hourly, one older month per run when it is over a week old.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function nvdCount(start, end, severity) {
+  const fmt = (t) => new Date(t).toISOString().replace('Z', '');
+  const q = `pubStartDate=${fmt(start)}&pubEndDate=${fmt(end)}&resultsPerPage=1&noRejected${severity ? `&cvssV3Severity=${severity}` : ''}`;
+  const raw = await get(`https://services.nvd.nist.gov/rest/json/cves/2.0?${q}`, { timeout: 60000, retries: 1 });
+  const n = raw?.totalResults;
+  if (!Number.isInteger(n) || n < 0 || n > 500000) throw new Error('unexpected NVD count');
+  return n;
+}
+
+async function updateNvdYear(prev) {
+  const now = new Date(NOW);
+  const keys = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (11 - i), 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  });
+  const current = keys[11];
+  const cache = new Map((Array.isArray(prev?.months) ? prev.months : [])
+    .filter((m) => m && /^\d{4}-\d{2}$/.test(m.month) && keys.includes(m.month)).map((m) => [m.month, m]));
+  const age = (k) => (cache.get(k)?.fetchedAt ? NOW - Date.parse(cache.get(k).fetchedAt) : Infinity);
+
+  const due = [];
+  if (age(current) > 3600e3) due.push(current);
+  const past = keys.slice(0, 11).reverse();
+  const nextPast = past.find((k) => !cache.has(k)) || past.find((k) => age(k) > 7 * DAY);
+  if (nextPast) due.push(nextPast);
+
+  for (const k of due) {
+    const [y, m] = k.split('-').map(Number);
+    const start = Date.UTC(y, m - 1, 1);
+    const end = Math.min(Date.UTC(y, m, 1) - 1, NOW);
+    const counts = {};
+    for (const [name, sev] of [['total', null], ['critical', 'CRITICAL'], ['high', 'HIGH'], ['medium', 'MEDIUM'], ['low', 'LOW']]) {
+      await sleep(6500); // NVD without a key: 5 requests per 30 seconds
+      counts[name] = await nvdCount(start, end, sev);
+    }
+    counts.unscored = Math.max(0, counts.total - counts.critical - counts.high - counts.medium - counts.low);
+    cache.set(k, { month: k, ...counts, fetchedAt: new Date().toISOString() });
+  }
+
+  const months = keys.filter((k) => cache.has(k)).map((k) => cache.get(k));
+  return { basis: 'CVSS v3', complete: months.length === 12, months };
+}
+
 // ---------- FIRST EPSS (enrichment) ----------
 async function fetchEpss(cves) {
   const ids = [...new Set(cves.filter(Boolean))].slice(0, 100);
@@ -361,6 +408,14 @@ async function main() {
   ]);
 
   // EPSS enrichment for KEV recent + NVD critical
+  // Yearly NVD view: after the 7-day fetch so the NVD rate limit is respected.
+  try {
+    data.nvdYear = await updateNvdYear(previous?.nvdYear);
+  } catch (err) {
+    console.warn(`[nvdYear] ${err?.message}`);
+    data.nvdYear = previous?.nvdYear || null;
+  }
+
   await run('epss', async () => fetchEpss([...(data.kev?.recent || []).map((v) => v.cve), ...(data.nvd?.critical || []).map((v) => v.cve)]), 'FIRST EPSS');
   const scores = data.epss?.scores || {};
   for (const v of [...(data.kev?.recent || []), ...(data.nvd?.critical || [])]) {

@@ -28,13 +28,27 @@
   }
   // Stacked by severity, critical at the bottom. Hidden severities animate to zero.
   const on = (k) => !selected.length || selected.includes(k);
-  const daily = $derived(arr(nvd?.daily).map((d) => {
+  // Range: last 7 days (per day) or last 12 months (per month, cached counts by CVSS v3).
+  let range = $state('7d');
+  function setRange(r) { pause?.(); range = r; }
+  const year = $derived(data?.nvdYear);
+  const monthLabel = (k) => {
+    const [y, m] = String(k).split('-').map(Number);
+    const name = new Intl.DateTimeFormat('nb-NO', { month: 'short' }).format(new Date(Date.UTC(y, m - 1, 15))).replace('.', '');
+    return m === 1 ? `${name} ${String(y).slice(2)}` : name;
+  };
+  const yearCounts = $derived(arr(year?.months).reduce((acc, m) => {
+    for (const [k, f] of Object.entries(FIELD)) acc[k] = (acc[k] || 0) + (Number(m[f]) || 0);
+    return acc;
+  }, {}));
+  const source = $derived(range === '1y' ? arr(year?.months).map((m) => ({ ...m, date: m.month, count: m.total })) : arr(nvd?.daily));
+  const daily = $derived(source.map((d) => {
     const segments = Object.keys(FIELD).map((k) => ({ tone: TONE[k], value: on(k) ? Number(d[FIELD[k]]) || 0 : 0 }));
     const sum = segments.reduce((s, x) => s + x.value, 0);
     // Older data without per-severity counts: fall back to the plain total.
     return sum || selected.length ? { date: d.date, count: sum, segments } : { date: d.date, count: d.count, overlay: d.critical };
   }));
-  const showing = $derived(selected.length ? `Viser ${selected.map((k) => LABEL[k]).join(' + ')}` : 'Siste 7 dager');
+  const showing = $derived(selected.length ? `Viser ${selected.map((k) => LABEL[k]).join(' + ')}` : range === '1y' ? `Siste 12 måneder${year?.complete ? '' : ' · bygges opp'} · CVSS v3` : 'Siste 7 dager');
   let q = $state('');
   const crit = $derived(filterList(uniqBy(nvd?.critical, (c) => c.cve), q, (c) => [c.cve, c.description, c.summary, ...(c.cwes || [])]));
   const title = $derived(nvd ? `${fmt(nvd.bySeverity?.CRITICAL)} kritiske av ${fmt(nvd.total)} nye CVE-er siste 7 dager` : 'Nye sårbarheter');
@@ -44,10 +58,16 @@
 <div class="slide">
   <SlideHead number="04" {title} note="Publisert i National Vulnerability Database, fordelt på alvorlighetsgrad. Trykk på en grad under grafen for å vise bare den." />
   <div class="grid">
-    <Card title="Publisert per dag" meta={showing} delay={500} state={st('nvd')}>
+    <Card title={range === '1y' ? 'Publisert per måned' : 'Publisert per dag'} meta={showing} delay={500} state={st('nvd')}>
       <div class="split">
-        <div class="chart"><Columns series={daily} width={820} height={340} fontSize={17} delay={700} values /></div>
-        <SeverityBar counts={nvd?.bySeverity} delay={1100} {selected} ontoggle={toggle} />
+        <div class="range" role="group" aria-label="Tidsrom">
+          <button class:on={range === '7d'} aria-pressed={range === '7d'} onclick={() => setRange('7d')}>7 dager</button>
+          <button class:on={range === '1y'} aria-pressed={range === '1y'} onclick={() => setRange('1y')} disabled={!arr(year?.months).length}>1 år</button>
+        </div>
+        {#key range}
+          <div class="chart"><Columns series={daily} width={820} height={300} fontSize={range === '1y' ? 15 : 17} delay={100} values labelOf={range === '1y' ? monthLabel : null} /></div>
+        {/key}
+        <SeverityBar counts={range === '1y' ? yearCounts : nvd?.bySeverity} delay={1100} {selected} ontoggle={toggle} />
       </div>
     </Card>
     <Card title="Høyest score" meta="CVSS ≥ 9,0 · EPSS fra FIRST" delay={600} state={st('nvd')}>
@@ -77,7 +97,23 @@
 <style>
   .slide { height: 100%; display: flex; flex-direction: column; }
   .grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 860px 1fr; gap: 56px; }
-  .split { height: 100%; display: grid; grid-template-rows: 1fr auto; gap: 26px; }
+  .split { height: 100%; display: grid; grid-template-rows: auto 1fr auto; gap: 18px; }
+  .range { display: flex; gap: 0; }
+  .range button {
+    all: unset;
+    box-sizing: border-box;
+    min-height: 52px;
+    padding: 0 22px;
+    border: 1px solid var(--rule);
+    font-size: 18px;
+    color: var(--paper-2);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .range button + button { border-left: 0; }
+  .range button.on { background: var(--paper); color: var(--bg); border-color: var(--paper); }
+  .range button:disabled { opacity: 0.35; cursor: default; }
+  .range button:active:not(:disabled) { background: var(--rule-soft); }
   .chart { min-height: 0; }
   .crit { list-style: none; margin: 0; padding: 0; }
   .crit .item { display: grid; grid-template-columns: 3.2em 1fr 6.5em; gap: 1em; align-items: start; padding: 0.7em 0; border-bottom: 1px solid var(--rule-soft); }

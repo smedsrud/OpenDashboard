@@ -4,7 +4,7 @@
   import { uniqBy, n, fmt, shortDate } from './util.js';
 
   // series: [{ date, count, overlay? }]
-  let { series = [], width = 1000, height = 380, fontSize = 15, delay = 0, values = false, highlightLast = false, average = false, tone = '' } = $props();
+  let { series = [], width = 1000, height = 380, fontSize = 15, delay = 0, values = false, highlightLast = false, average = false, tone = '', labelOf = null } = $props();
 
   const PAD_L = 48, PAD_B = 34, PAD_T = 28;
   const rows = $derived(uniqBy(series, (r) => r.date));
@@ -49,7 +49,7 @@
     />
     {/if}
     {#if (rows.length - 1 - i) % labelEvery === 0}
-      <text class="xl" x={PAD_L + i * step + step / 2} y={height - 8} text-anchor="middle" font-size={fontSize}>{shortDate(r.date)}</text>
+      <text class="xl" x={PAD_L + i * step + step / 2} y={height - 8} text-anchor="middle" font-size={fontSize}>{labelOf ? labelOf(r.date) : shortDate(r.date)}</text>
     {/if}
   {/each}
   {#if average && rows.length}
