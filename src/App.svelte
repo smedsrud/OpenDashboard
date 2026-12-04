@@ -13,7 +13,7 @@
 
   const SLIDES = [
     { id: 'overview', label: 'Situasjon', component: Overview },
-    { id: 'patch', label: 'Patch nå', component: Patch },
+    { id: 'patch', label: 'Kjent utnyttet', component: Patch },
     { id: 'ransomware', label: 'Ransomware', component: Ransomware },
     { id: 'vulns', label: 'Sårbarheter', component: Vulns },
     { id: 'nordic', label: 'Norden', component: Nordic },
