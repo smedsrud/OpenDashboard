@@ -31,6 +31,24 @@ export function lineUp(node, { delay = 0, duration = 1000 } = {}) {
   };
 }
 
+/** Page entering from the side we are travelling towards (dir 1 = from the right). */
+export function slideIn(node, { dir = 1, duration = 750 } = {}) {
+  return {
+    duration,
+    easing: quartInOut,
+    css: (t, u) => `transform: translateX(${dir * u * 100}%);`,
+  };
+}
+
+/** Page leaving towards the opposite side. */
+export function slideOut(node, { dir = 1, duration = 750 } = {}) {
+  return {
+    duration,
+    easing: quartInOut,
+    css: (t, u) => `transform: translateX(${-dir * u * 100}%);`,
+  };
+}
+
 /** Quiet staggered entrance for blocks. */
 export function rise(node, { delay = 0, duration = 900, y = 28 } = {}) {
   return {

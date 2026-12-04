@@ -2,7 +2,7 @@
   import { onMount, setContext } from 'svelte';
   import { fade } from 'svelte/transition';
   import { fit } from './lib/fit.js';
-  import { pageOut } from './lib/motion.js';
+  import { slideIn, slideOut } from './lib/motion.js';
   import Ticker from './lib/Ticker.svelte';
   import Modal from './lib/Modal.svelte';
   import Overview from './slides/Overview.svelte';
@@ -31,7 +31,7 @@
   let now = $state(Date.now());
   let index = $state(startAt);   // page currently rendered
   let target = $state(startAt);  // page the navigation shows as active
-  let turns = $state(0);   // page changes (drives the curtain)
+  let dir = $state(1);     // 1 = forward (new page from the right), -1 = back
   let cycle = $state(0);   // restarts the progress bar
   let paused = $state(params.has('pause'));
   let detail = $state(null);
@@ -70,24 +70,21 @@
     }
   }
 
-  // The curtain sweeps in first; the new page mounts once the screen is covered,
-  // so every entrance animation on it plays in view.
-  let swap;
   let timer;
   function schedule() {
     clearTimeout(timer);
     if (!paused && !detail && data) timer = setTimeout(() => go(1), SLIDE_MS);
   }
-  function show(i) {
+  // Pages slide horizontally in the direction of travel: forward comes in from the right.
+  function show(i, direction) {
     if (i === target) return;
+    dir = direction ?? (i > target ? 1 : -1);
     target = i;
-    turns += 1;
+    index = i;
     cycle += 1;
-    clearTimeout(swap);
-    swap = setTimeout(() => (index = target), 800);
     schedule();
   }
-  const go = (step) => show((target + step + SLIDES.length) % SLIDES.length);
+  const go = (step) => show((target + step + SLIDES.length) % SLIDES.length, step > 0 ? 1 : -1);
 
   function play() { paused = false; cycle += 1; schedule(); }
   function pause() { paused = true; clearTimeout(timer); }
@@ -131,7 +128,7 @@
       else if (e.key === 'p') toggle();
     };
     window.addEventListener('keydown', onKey);
-    return () => { clearInterval(poll); clearInterval(tick); clearTimeout(timer); clearTimeout(swap); window.removeEventListener('keydown', onKey); };
+    return () => { clearInterval(poll); clearInterval(tick); clearTimeout(timer); window.removeEventListener('keydown', onKey); };
   });
 
   function interleave(...lists) {
@@ -201,13 +198,10 @@
   <main class="content" onpointerdown={down} onpointerup={up} onpointercancel={() => (start = null)} onclickcapture={guardClick}>
     {#if data}
       {#key index}
-        <div class="page" out:pageOut={{ duration: 1 }}>
+        <div class="page" in:slideIn={{ dir }} out:slideOut={{ dir }}>
           <Current {data} {fresh} {now} {st} />
         </div>
       {/key}
-      {#if turns}
-        {#key turns}<div class="curtain"><span class="caps">{String(target + 1).padStart(2, '0')} — {SLIDES[target].label}</span></div>{/key}
-      {/if}
     {:else}
       <div class="loading" transition:fade>{error || 'Laster data …'}</div>
     {/if}
@@ -289,30 +283,6 @@
 
   .content { position: relative; overflow: hidden; }
   .page { position: absolute; inset: 0; padding: 48px 64px 40px; }
-
-  .curtain {
-    position: absolute;
-    inset: 0;
-    background: var(--signal);
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: sweep 1.7s cubic-bezier(0.76, 0, 0.24, 1) forwards;
-    pointer-events: none;
-  }
-  .curtain span { color: var(--bg); font-size: 22px; letter-spacing: 0.2em; animation: label 1.7s ease forwards; }
-  @keyframes sweep {
-    0% { transform: translateX(-100%); }
-    42% { transform: translateX(0); }
-    58% { transform: translateX(0); }
-    100% { transform: translateX(100%); }
-  }
-  @keyframes label {
-    0%, 30% { opacity: 0; }
-    45%, 55% { opacity: 1; }
-    70%, 100% { opacity: 0; }
-  }
 
   .loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 32px; color: var(--muted); }
   .toast {
