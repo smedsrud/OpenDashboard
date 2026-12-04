@@ -9,22 +9,38 @@
   import { arr, uniqBy, fmt, ago } from '../lib/util.js';
   import { nvdDetail } from '../lib/details.js';
   const open = getContext('openDetail');
+  const pause = getContext('pause');
 
   let { data, fresh, now, st } = $props();
   const nvd = $derived(data?.nvd);
-  const daily = $derived(arr(nvd?.daily).map((d) => ({ date: d.date, count: d.count, overlay: d.critical })));
+  // Severity filter: none selected = all, with critical drawn in red on top.
+  const FIELD = { CRITICAL: 'critical', HIGH: 'high', MEDIUM: 'medium', LOW: 'low', UNSCORED: 'unscored' };
+  const TONE = { CRITICAL: 'sev-c', HIGH: 'sev-h', MEDIUM: 'sev-m', LOW: 'sev-l', UNSCORED: 'sev-u' };
+  const LABEL = { CRITICAL: 'kritisk', HIGH: 'høy', MEDIUM: 'middels', LOW: 'lav', UNSCORED: 'ikke vurdert' };
+  let selected = $state([]);
+  function toggle(k) {
+    pause?.();
+    if (k === null) selected = [];
+    else selected = selected.includes(k) ? selected.filter((x) => x !== k) : [...selected, k];
+    if (selected.length === Object.keys(FIELD).length) selected = [];
+  }
+  const daily = $derived(arr(nvd?.daily).map((d) => selected.length
+    ? { date: d.date, count: selected.reduce((s, k) => s + (Number(d[FIELD[k]]) || 0), 0), overlay: 0 }
+    : { date: d.date, count: d.count, overlay: d.critical }));
+  const tone = $derived(selected.length === 1 ? TONE[selected[0]] : '');
+  const showing = $derived(selected.length ? `Viser ${selected.map((k) => LABEL[k]).join(' + ')}` : 'Siste 7 dager');
   const crit = $derived(uniqBy(nvd?.critical, (c) => c.cve).slice(0, 5));
   const title = $derived(nvd ? `${fmt(nvd.bySeverity?.CRITICAL)} kritiske av ${fmt(nvd.total)} nye CVE-er siste 7 dager` : 'Nye sårbarheter');
   const score = (s) => (typeof s === 'number' ? s.toFixed(1).replace('.', ',') : '–');
 </script>
 
 <div class="slide">
-  <SlideHead number="04" kicker="Nye sårbarheter · NVD" {title} note="Publisert i National Vulnerability Database. Rødt viser andelen med kritisk CVSS-score." />
+  <SlideHead number="04" kicker="Nye sårbarheter · NVD" {title} note="Publisert i National Vulnerability Database. Trykk på en alvorlighetsgrad under grafen for å vise bare den." />
   <div class="grid">
-    <Card title="Publisert per dag" meta="Siste 7 dager" delay={500} state={st('nvd')}>
+    <Card title="Publisert per dag" meta={showing} delay={500} state={st('nvd')}>
       <div class="split">
-        <div class="chart"><Columns series={daily} width={820} height={360} fontSize={17} delay={700} values /></div>
-        <SeverityBar counts={nvd?.bySeverity} delay={1100} />
+        <div class="chart"><Columns series={daily} width={820} height={340} fontSize={17} delay={700} values {tone} /></div>
+        <SeverityBar counts={nvd?.bySeverity} delay={1100} {selected} ontoggle={toggle} />
       </div>
     </Card>
     <Card title="Høyest score" meta="CVSS ≥ 9,0 · EPSS fra FIRST" delay={600} state={st('nvd')}>

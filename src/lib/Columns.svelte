@@ -3,7 +3,7 @@
   import { uniqBy, n, fmt, shortDate } from './util.js';
 
   // series: [{ date, count, overlay? }]
-  let { series = [], width = 1000, height = 380, fontSize = 15, delay = 0, values = false, highlightLast = false, average = false } = $props();
+  let { series = [], width = 1000, height = 380, fontSize = 15, delay = 0, values = false, highlightLast = false, average = false, tone = '' } = $props();
 
   const PAD_L = 48, PAD_B = 34, PAD_T = 28;
   const rows = $derived(uniqBy(series, (r) => r.date));
@@ -41,6 +41,7 @@
       label={values ? fmt(r.count) : ''}
       {fontSize}
       hot={highlightLast && i === rows.length - 1}
+      {tone}
     />
     {#if (rows.length - 1 - i) % labelEvery === 0}
       <text class="xl" x={PAD_L + i * step + step / 2} y={height - 8} text-anchor="middle" font-size={fontSize}>{shortDate(r.date)}</text>

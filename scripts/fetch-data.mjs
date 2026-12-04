@@ -134,7 +134,8 @@ async function fetchNvd() {
 
   const daily = lastDays(7).map((d) => {
     const dayItems = items.filter((v) => v.published.startsWith(d));
-    return { date: d, count: dayItems.length, critical: dayItems.filter((v) => v.severity === 'CRITICAL').length, high: dayItems.filter((v) => v.severity === 'HIGH').length };
+    const bySev = (sev) => dayItems.filter((v) => (v.severity === 'NONE' ? 'LOW' : v.severity) === sev).length;
+    return { date: d, count: dayItems.length, critical: bySev('CRITICAL'), high: bySev('HIGH'), medium: bySev('MEDIUM'), low: bySev('LOW'), unscored: bySev('UNSCORED') };
   });
 
   const critical = items.filter((v) => v.severity === 'CRITICAL')

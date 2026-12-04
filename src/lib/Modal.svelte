@@ -38,8 +38,6 @@
       {/if}
     </div>
   </div>
-
-  <footer class="caps">Rotasjonen er satt på pause. Trykk ▶ for å starte igjen.</footer>
 </div>
 
 <style>
@@ -85,5 +83,4 @@
   h3:first-child { margin-top: 0; }
   .text p { margin: 0; line-height: 1.5; color: var(--paper-2); }
   .src { font-size: 19px; color: var(--paper) !important; overflow-wrap: anywhere; }
-  footer { margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); }
 </style>

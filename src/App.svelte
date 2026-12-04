@@ -100,6 +100,7 @@
     detail = d;
   }
   setContext('openDetail', openDetail);
+  setContext('pause', pause);
   const closeDetail = () => (detail = null);
 
   // Swipe: horizontal drag on the page area. A swipe swallows the click that may follow it.
