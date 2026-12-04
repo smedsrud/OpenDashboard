@@ -48,7 +48,7 @@
     // Older data without per-severity counts: fall back to the plain total.
     return sum || selected.length ? { date: d.date, count: sum, segments } : { date: d.date, count: d.count, overlay: d.critical };
   }));
-  const showing = $derived(selected.length ? `Viser ${selected.map((k) => LABEL[k]).join(' + ')}` : range === '1y' ? `Siste 12 måneder${year?.complete ? '' : ' · bygges opp'} · CVSS v3` : 'Siste 7 dager');
+  const showing = $derived(selected.length ? `Viser ${selected.map((k) => LABEL[k]).join(' + ')}` : range === '1y' ? `Siste 12 hele måneder${year?.complete ? '' : ' · bygges opp'} · CVSS v3` : 'Siste 7 dager');
   let q = $state('');
   const crit = $derived(filterList(uniqBy(nvd?.critical, (c) => c.cve), q, (c) => [c.cve, c.description, c.summary, ...(c.cwes || [])]));
   const title = $derived(nvd ? `${fmt(nvd.bySeverity?.CRITICAL)} kritiske av ${fmt(nvd.total)} nye CVE-er siste 7 dager` : 'Nye sårbarheter');

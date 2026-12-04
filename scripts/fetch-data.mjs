@@ -184,9 +184,9 @@ async function fetchNvd() {
   return { windowDays: 7, removedCount: gone.length, total: items.length, reported: totalResults, bySeverity, daily, critical, _index };
 }
 
-// ---------- NVD, last 12 months (counts per month and CVSS v3 severity) ----------
-// Too much to fetch every run, so month counts are cached in data.json and refreshed a little
-// at a time: the current month at most hourly, one older month per run when it is over a week old.
+// ---------- NVD, last 12 complete months (counts per month and CVSS v3 severity) ----------
+// Fetched once a month: from the 1st, every month not yet fetched this calendar month is
+// refreshed, two months per run to keep each run short. Cached in data.json in between.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function nvdCount(start, end, severity) {
   const fmt = (t) => new Date(t).toISOString().replace('Z', '');
@@ -200,24 +200,19 @@ async function nvdCount(start, end, severity) {
 async function updateNvdYear(prev) {
   const now = new Date(NOW);
   const keys = Array.from({ length: 12 }, (_, i) => {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (11 - i), 1));
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (12 - i), 1));
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
   });
-  const current = keys[11];
+  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
   const cache = new Map((Array.isArray(prev?.months) ? prev.months : [])
     .filter((m) => m && /^\d{4}-\d{2}$/.test(m.month) && keys.includes(m.month)).map((m) => [m.month, m]));
-  const age = (k) => (cache.get(k)?.fetchedAt ? NOW - Date.parse(cache.get(k).fetchedAt) : Infinity);
-
-  const due = [];
-  if (age(current) > 3600e3) due.push(current);
-  const past = keys.slice(0, 11).reverse();
-  const nextPast = past.find((k) => !cache.has(k)) || past.find((k) => age(k) > 7 * DAY);
-  if (nextPast) due.push(nextPast);
+  const fresh = (k) => cache.get(k)?.fetchedAt && Date.parse(cache.get(k).fetchedAt) >= monthStart;
+  const due = [...keys].reverse().filter((k) => !fresh(k)).slice(0, 2); // newest first
 
   for (const k of due) {
     const [y, m] = k.split('-').map(Number);
     const start = Date.UTC(y, m - 1, 1);
-    const end = Math.min(Date.UTC(y, m, 1) - 1, NOW);
+    const end = Date.UTC(y, m, 1) - 1;
     const counts = {};
     for (const [name, sev] of [['total', null], ['critical', 'CRITICAL'], ['high', 'HIGH'], ['medium', 'MEDIUM'], ['low', 'LOW']]) {
       await sleep(6500); // NVD without a key: 5 requests per 30 seconds

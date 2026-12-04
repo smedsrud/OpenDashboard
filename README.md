@@ -37,7 +37,7 @@ GitHub kjører planlagte jobber med noe forsinkelse, så reell frekvens er ofte 
 - `?slide=3` starter på en bestemt side, og `?pause` stopper rotasjonen. Begge er nyttige ved oppsett av skjermen.
 - Touch: sveip til venstre/høyre for å bytte side, eller trykk på et sidenavn. Knappene øverst er forrige, play/pause og neste.
 - Trykk på en oppføring for å åpne detaljer i en popup. Rotasjonen stopper da, og starter bare igjen med play.
-- Sårbarheter har knappene «7 dager» og «1 år». Årsvisningen viser antall per måned etter CVSS v3, hentet gradvis og lagret mellom kjøringene (inneværende måned hver time, eldre måneder ukentlig).
+- Sårbarheter har knappene «7 dager» og «1 år». Årsvisningen viser de 12 siste hele månedene etter CVSS v3. Tallene hentes én gang i måneden (fra den 1., to måneder per kjøring) og lagres i mellomtiden.
 - Hver liste har et søkefelt som filtrerer fra 3 tegn. KEV-listen søker i hele katalogen. Tastaturikonet åpner et flytende skjermtastatur som kan dras rundt.
 - Tallene på Situasjon og gruppene, landene og sektorene på Ransomware kan trykkes for å se innholdet bak.
 - Oppføringer som forsvinner fra kilden (fjernet fra KEV, trukket tilbake i NVD, fjernet fra en lekkasjeside) beholdes i 30 dager i lyserødt og kursiv. Pipelinen sammenligner med forrige publiserte `search.json`, og et plutselig stort frafall ignoreres som feil hos kilden.
