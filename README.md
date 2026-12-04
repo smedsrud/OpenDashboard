@@ -1,4 +1,4 @@
-# Åpent trusselbilde
+# OpenDashboard
 
 Et dashboard for veggskjerm som viser utnyttede sårbarheter, nye CVE-er, ransomware-ofre og varsler fra åpne kilder. Det er en POC: statisk Svelte-side på GitHub Pages, oppdatert hvert femte minutt av GitHub Actions.
 

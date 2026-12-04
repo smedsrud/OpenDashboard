@@ -48,7 +48,6 @@
     // Older data without per-severity counts: fall back to the plain total.
     return sum || selected.length ? { date: d.date, count: sum, segments } : { date: d.date, count: d.count, overlay: d.critical };
   }));
-  const showing = $derived(selected.length ? `Viser ${selected.map((k) => LABEL[k]).join(' + ')}` : range === '1y' ? `Siste 12 hele måneder${year?.complete ? '' : ' · bygges opp'} · CVSS v3` : 'Siste 7 dager');
   let q = $state('');
   const crit = $derived(filterList(uniqBy(nvd?.critical, (c) => c.cve), q, (c) => [c.cve, c.description, c.summary, ...(c.cwes || [])]));
   const title = $derived(nvd ? `${fmt(nvd.bySeverity?.CRITICAL)} kritiske av ${fmt(nvd.total)} nye CVE-er siste 7 dager` : 'Nye sårbarheter');
@@ -56,9 +55,9 @@
 </script>
 
 <div class="slide">
-  <SlideHead number="04" {title} note="Publisert i National Vulnerability Database, fordelt på alvorlighetsgrad. Trykk på en grad under grafen for å vise bare den." />
+  <SlideHead {title} note="Publisert i National Vulnerability Database, fordelt på alvorlighetsgrad." />
   <div class="grid">
-    <Card title={range === '1y' ? 'Publisert per måned' : 'Publisert per dag'} meta={showing} delay={500} state={st('nvd')}>
+    <Card delay={500} state={st('nvd')}>
       <div class="split">
         <div class="range" role="group" aria-label="Tidsrom">
           <button class:on={range === '7d'} aria-pressed={range === '7d'} onclick={() => setRange('7d')}>7 dager</button>
@@ -70,7 +69,7 @@
         <SeverityBar counts={range === '1y' ? yearCounts : nvd?.bySeverity} delay={1100} {selected} ontoggle={toggle} />
       </div>
     </Card>
-    <Card title="Høyest score" meta="CVSS ≥ 9,0 · EPSS fra FIRST" delay={600} state={st('nvd')}>
+    <Card delay={600} state={st('nvd')}>
       <ListPane bind:q placeholder="Søk i kritiske CVE-er" hint={q.trim().length >= 3 ? `${crit.length} treff` : ''}>
       {#if crit.length}
         <div class="crit list">

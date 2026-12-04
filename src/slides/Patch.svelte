@@ -26,7 +26,7 @@
 </script>
 
 <div class="slide">
-  <SlideHead number="02" {title} note={`Sortert etter dato lagt til. EPSS angir sannsynlighet for utnyttelse de neste 30 dagene. Katalog oppdatert ${fullDate(kev?.sourceUpdated)}.`} />
+  <SlideHead {title} note={`Sortert etter dato lagt til. EPSS angir sannsynlighet for utnyttelse de neste 30 dagene. Katalog oppdatert ${fullDate(kev?.sourceUpdated)}.`} />
   <div class="grid">
     <Card delay={500} state={st('kev')}>
       <ListPane bind:q placeholder="Søk i hele KEV-katalogen: CVE, leverandør, produkt" hint={searching ? `${rows.length} treff` : ''}>

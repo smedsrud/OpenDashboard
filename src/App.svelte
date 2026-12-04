@@ -201,7 +201,7 @@
     <div class="brand">
       <span class="mark"></span>
       <div>
-        <div class="name">Åpent trusselbilde</div>
+        <div class="name">OpenDashboard</div>
         <div class="stamp">App v{APP_VERSION} · created 4.12.26 12:34 - published 4.12.26 13:01 - updated {stampDate(APP_UPDATED)}</div>
       </div>
     </div>

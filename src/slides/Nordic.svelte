@@ -22,7 +22,7 @@
 </script>
 
 <div class="slide">
-  <SlideHead number="05" {title} note="Virksomheter oppgitt som ofre på ransomware-gruppenes lekkasjesider, og varsler fra NSM, CERT-EU og CISA." />
+  <SlideHead {title} note="Virksomheter oppgitt som ofre på ransomware-gruppenes lekkasjesider, og varsler fra NSM, CERT-EU og CISA." />
   <div class="grid">
     <Card title="Nordiske ofre" meta="Siste 30 dager" delay={500} state={st('ransomware')}>
       <ListPane bind:q={qv} placeholder="Søk blant nordiske ofre"><FeedList items={victims} {fresh} limit={30} delay={700} empty={qv.trim().length >= 3 ? 'Ingen treff.' : 'Ingen nordiske ofre siste 30 dager'} /></ListPane>

@@ -38,7 +38,7 @@
 </script>
 
 <div class="slide">
-  <SlideHead number="03" {title} note="Ofre publisert på ransomware-gruppenes lekkasjesider, samlet av ransomware.live. Datoen er når de ble publisert. Trykk på en gruppe, et land eller en sektor for å se ofrene." />
+  <SlideHead {title} note="Ofre publisert på ransomware-gruppenes lekkasjesider, samlet av ransomware.live. Datoen er når de ble publisert. Trykk på en gruppe, et land eller en sektor for å se ofrene." />
   <div class="grid">
     <Card title="Ofre per dag" meta="Siste 30 dager" delay={500} state={st('ransomware')} area="chart">
       <div class="fill"><Columns series={rw?.daily} width={1120} height={300} fontSize={16} delay={700} highlightLast average /></div>
