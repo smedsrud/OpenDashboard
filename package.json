@@ -11,7 +11,6 @@
   "license": "UNLICENSED",
   "devDependencies": {
     "@fontsource-variable/archivo": "^5.3.0",
-    "@fontsource-variable/newsreader": "^5.3.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "svelte": "^5.60.2",
     "vite": "^8.4.1"

@@ -1,26 +1,26 @@
 /*
-  Editorial wall display. Warm charcoal "newsprint at night", paper-white type,
-  one signal colour. No boxes, no rounded corners: hairline rules and a strict grid.
+  Editorial wall display. White page, near-black ink, one signal colour. No boxes, no rounded corners: hairline rules and a strict grid.
 */
 :root {
-  --bg: #171512;
-  --bg-deep: #0f0e0c;
-  --paper: #efe8da;
-  --paper-2: #cfc6b5;
-  --muted: #8e8576;
-  --faint: #5f584d;
-  --rule: #3a352d;
-  --rule-soft: #2a2620;
-  --signal: #ff5b37;
-  --signal-soft: rgba(255, 91, 55, 0.16);
-  --ochre: #d9a441;
-  --sage: #8fb39a;
-  --bar: #e9e1d1;
-  --bar-dim: #6e665a;
+  /* Light theme: white page, near-black ink, one signal colour. */
+  --bg: #ffffff;
+  --bg-deep: #f2f0eb;
+  --paper: #15130f;      /* primary ink */
+  --paper-2: #3d3830;    /* secondary ink */
+  --muted: #7a7266;
+  --faint: #aaa296;
+  --rule: #d9d4ca;
+  --rule-soft: #ebe7df;
+  --signal: #e8401c;
+  --signal-soft: rgba(232, 64, 28, 0.1);
+  --ochre: #b8800f;
+  --sage: #3f8f5f;
+  --bar: #15130f;
+  --bar-dim: #c9c2b5;
 
-  --serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
+  --serif: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif; /* display face: same family, wider cut */
   --sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }

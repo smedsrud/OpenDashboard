@@ -24,15 +24,15 @@
   .label { font-size: 14px; color: var(--muted); }
   .mask { overflow: hidden; margin-top: 10px; }
   .value {
-    font-family: var(--serif);
-    font-optical-sizing: auto;
-    font-size: 148px;
-    font-weight: 380;
+   
+    font-size: 140px;
+    font-weight: 300;
+    font-stretch: 112%;
     line-height: 0.95;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.04em;
     font-variant-numeric: lining-nums tabular-nums;
   }
-  .m .value { font-size: 104px; }
+  .m .value { font-size: 100px; }
   .signal .value { color: var(--signal); }
-  .sub { margin-top: 14px; font-family: var(--serif); font-style: italic; font-size: 22px; color: var(--paper-2); }
+  .sub { margin-top: 14px; font-size: 20px; color: var(--paper-2); }
 </style>

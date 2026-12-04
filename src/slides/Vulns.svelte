@@ -54,7 +54,7 @@
   .crit li { display: grid; grid-template-columns: 3.2em 1fr 6.5em; gap: 1em; align-items: start; padding: 0.7em 0; border-bottom: 1px solid var(--rule-soft); }
   .crit li:first-child { padding-top: 0; }
   .crit li:last-child { border-bottom: 0; }
-  .score { font-family: var(--serif); font-size: 1.9em; font-weight: 400; color: var(--signal); font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .score { font-size: 1.8em; font-weight: 300; font-stretch: 112%; color: var(--signal); font-variant-numeric: tabular-nums; line-height: 1.1; }
   .top { display: flex; justify-content: space-between; gap: 1em; }
   .id { font-weight: 650; }
   .when { color: var(--muted); font-size: 0.8em; white-space: nowrap; }

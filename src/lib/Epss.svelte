@@ -14,7 +14,7 @@
 <style>
   .epss { display: grid; gap: 0.3em; }
   .v { font-variant-numeric: tabular-nums; font-weight: 600; }
-  .v { font-family: var(--serif); font-size: 1.1em; font-weight: 500; }
+  .v { font-size: 1.1em; font-weight: 500; }
   .v.red { color: var(--signal); }
   .v.amber { color: var(--ochre); }
   .v.slate { color: var(--muted); }

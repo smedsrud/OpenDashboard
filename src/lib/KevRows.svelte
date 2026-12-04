@@ -53,11 +53,11 @@
   li:first-child { padding-top: 0.2em; }
   li:last-child { border-bottom: 0; }
   .date { display: grid; gap: 0.15em; }
-  .day { font-family: var(--serif); font-size: 1.35em; line-height: 1; }
+  .day { font-size: 1.2em; font-weight: 600; line-height: 1; }
   .due { font-size: 0.78em; color: var(--muted); }
   .due.soon { color: var(--ochre); font-weight: 600; }
   .what { min-width: 0; }
-  .product { font-family: var(--serif); font-size: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--paper-2); }
+  .product { font-size: 1.2em; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--paper-2); }
   .product b { color: var(--paper); font-weight: 560; }
   .name { margin-top: 0.2em; font-size: 0.82em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cve { color: var(--paper-2); font-weight: 600; margin-right: 0.6em; font-variant-numeric: tabular-nums; }

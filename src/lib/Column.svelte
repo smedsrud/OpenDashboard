@@ -29,5 +29,5 @@
   .main { fill: var(--bar-dim); }
   .over { fill: var(--signal); }
   .main.hot { fill: var(--paper); }
-  .vl { fill: var(--paper); font-family: var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+  .vl { fill: var(--paper); font-variant-numeric: lining-nums tabular-nums; }
 </style>

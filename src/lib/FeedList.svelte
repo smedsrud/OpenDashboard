@@ -31,7 +31,7 @@
   li:first-child { padding-top: 0; }
   li:last-child { border-bottom: 0; }
   .main { flex: 1; min-width: 0; }
-  .title { font-family: var(--serif); font-size: 1.08em; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .title { font-size: 1em; font-weight: 500; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { font-size: 0.78em; color: var(--muted); margin-top: 0.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .aside { color: var(--muted); font-size: 0.8em; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .badge {

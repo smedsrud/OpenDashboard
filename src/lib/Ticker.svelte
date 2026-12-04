@@ -56,7 +56,7 @@
   .viewport::after { right: 0; background: linear-gradient(270deg, var(--bg), transparent); }
   .track { display: flex; width: max-content; height: 100%; animation: scroll 240s linear infinite; }
   .run { display: flex; align-items: center; }
-  .item { white-space: nowrap; padding: 0 2.4em 0 0; color: var(--paper-2); font-family: var(--serif); }
+  .item { white-space: nowrap; padding: 0 2.4em 0 0; color: var(--paper-2); }
   .item::after { content: '/'; color: var(--faint); margin-left: 2.4em; font-family: var(--sans); }
   .kind { font-family: var(--sans); font-stretch: 82%; font-size: 0.66em; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-right: 0.8em; color: var(--muted); }
   .kind.red { color: var(--signal); }

@@ -26,7 +26,7 @@
   .rule { height: 2px; background: var(--paper); }
   header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0 22px; }
   h3 { margin: 0; font-size: 15px; color: var(--paper); }
-  .meta { margin: 0; font-size: 15px; color: var(--muted); white-space: nowrap; font-style: italic; font-family: var(--serif); }
+  .meta { margin: 0; font-size: 15px; color: var(--muted); white-space: nowrap; }
   .flag { font-family: var(--sans); font-style: normal; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ochre); margin-right: 10px; }
   .flag.err { color: var(--signal); }
   .body { flex: 1; min-height: 0; position: relative; }

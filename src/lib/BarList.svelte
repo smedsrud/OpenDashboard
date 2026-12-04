@@ -29,9 +29,9 @@
 <style>
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.62em; }
   .line { display: flex; align-items: baseline; gap: 0.6em; margin-bottom: 0.3em; }
-  .rank { width: 1.4em; color: var(--faint); font-family: var(--serif); font-style: italic; font-size: 0.9em; }
+  .rank { width: 1.4em; color: var(--faint); font-size: 0.9em; }
   .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .count { color: var(--paper); font-family: var(--serif); font-size: 1.15em; font-variant-numeric: lining-nums tabular-nums; }
+  .count { color: var(--paper); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
   .hl .name { color: var(--signal); font-weight: 600; }
   .empty { color: var(--muted); margin: 0; }
 </style>

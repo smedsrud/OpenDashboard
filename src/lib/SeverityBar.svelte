@@ -35,7 +35,7 @@
 <style>
   .stack { width: 100%; height: 0.9em; display: block; }
   .legend { list-style: none; padding: 0; margin: 0.7em 0 0; display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; font-size: 0.85em; color: var(--muted); }
-  .legend b { color: var(--paper); font-family: var(--serif); font-size: 1.15em; font-weight: 500; margin-left: 0.4em; font-variant-numeric: tabular-nums; }
+  .legend b { color: var(--paper); font-size: 1.15em; font-weight: 500; margin-left: 0.4em; font-variant-numeric: tabular-nums; }
   .sw { display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.45em; }
   .sev-c { fill: var(--signal); background: var(--signal); }
   .sev-h { fill: var(--ochre); background: var(--ochre); }

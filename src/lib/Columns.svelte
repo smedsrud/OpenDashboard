@@ -58,5 +58,5 @@
   .grid { stroke: var(--rule-soft); stroke-width: 1; shape-rendering: crispEdges; }
   .tick, .xl { fill: var(--muted); font-variant-numeric: tabular-nums; }
   .avg { stroke: var(--signal); stroke-width: 1.5; stroke-dasharray: 6 6; }
-  .avgl { fill: var(--signal); font-family: var(--serif); font-style: italic; }
+  .avgl { fill: var(--signal); }
 </style>

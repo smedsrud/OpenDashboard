@@ -13,12 +13,13 @@
 </header>
 
 <style>
-  header { display: grid; grid-template-columns: 170px 1fr; gap: 24px; margin-bottom: 38px; align-items: start; }
+  header { display: grid; grid-template-columns: 210px 1fr; gap: 24px; margin-bottom: 38px; align-items: start; }
   .num {
-    font-family: var(--serif);
+   
     font-size: 150px;
     line-height: 0.8;
-    font-weight: 300;
+    font-weight: 200;
+    font-stretch: 120%;
     color: var(--signal);
     letter-spacing: -0.04em;
     font-variant-numeric: lining-nums;
@@ -27,12 +28,11 @@
   .mask { overflow: hidden; padding-bottom: 6px; }
   h2 {
     margin: 10px 0 0;
-    font-family: var(--serif);
-    font-optical-sizing: auto;
-    font-size: 64px;
-    font-weight: 400;
-    line-height: 1.04;
-    letter-spacing: -0.018em;
+   
+    font-size: 60px;
+    font-weight: 600;
+    line-height: 1.06;
+    letter-spacing: -0.03em;
     max-width: 1500px;
   }
   p { margin: 10px 0 0; font-size: 19px; color: var(--muted); max-width: 1300px; line-height: 1.45; }

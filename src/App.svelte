@@ -182,12 +182,12 @@
   .brand { display: flex; align-items: flex-start; gap: 16px; }
   .brand .mark { margin-top: 10px; }
   .mark { width: 14px; height: 14px; background: var(--signal); }
-  .name { font-family: var(--serif); font-size: 30px; font-weight: 450; letter-spacing: -0.01em; line-height: 1.1; }
+  .name { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
   .stamp { font-size: 12px; color: var(--faint); margin-top: 4px; font-variant-numeric: tabular-nums; }
 
   .toc { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; align-self: stretch; align-items: end; padding: 0 40px 0 0; }
   .entry { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline; color: var(--faint); transition: color 0.6s; }
-  .entry .n { font-family: var(--serif); font-size: 24px; font-style: italic; }
+  .entry .n { font-size: 20px; font-weight: 300; font-stretch: 115%; }
   .entry .l { font-size: 14px; }
   .entry.on { color: var(--paper); }
   .entry.on .n { color: var(--signal); }
@@ -197,9 +197,9 @@
   @keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
   .time { justify-self: end; text-align: right; }
-  .clock { font-family: var(--serif); font-size: 46px; font-weight: 400; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
+  .clock { font-size: 46px; font-weight: 300; font-stretch: 112%; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
   .meta { margin-top: 6px; font-size: 15px; color: var(--muted); display: flex; gap: 16px; justify-content: flex-end; }
-  .today { font-family: var(--serif); font-style: italic; }
+  .today { }
   .data { display: inline-flex; align-items: center; gap: 8px; }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sage); }
   .dot.warn { background: var(--ochre); }
@@ -231,7 +231,7 @@
     70%, 100% { opacity: 0; }
   }
 
-  .loading { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif); font-size: 36px; color: var(--muted); }
+  .loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 32px; color: var(--muted); }
   .toast {
     position: absolute;
     right: 64px;
