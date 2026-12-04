@@ -35,7 +35,7 @@
 </script>
 
 <div class="slide">
-  <SlideHead number="04" kicker="Nye sårbarheter · NVD" {title} note="Publisert i National Vulnerability Database. Trykk på en alvorlighetsgrad under grafen for å vise bare den." />
+  <SlideHead number="04" {title} note="Publisert i National Vulnerability Database. Trykk på en alvorlighetsgrad under grafen for å vise bare den." />
   <div class="grid">
     <Card title="Publisert per dag" meta={showing} delay={500} state={st('nvd')}>
       <div class="split">

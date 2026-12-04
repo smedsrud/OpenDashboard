@@ -18,7 +18,7 @@
 </script>
 
 <div class="slide">
-  <SlideHead number="05" kicker="Norden og varsler" {title} note="Påstander fra lekkasjesider er ikke verifisert. Varsler fra NSM, CERT-EU og CISA." />
+  <SlideHead number="05" {title} note="Påstander fra lekkasjesider er ikke verifisert. Varsler fra NSM, CERT-EU og CISA." />
   <div class="grid">
     <Card title="Påstander mot nordiske virksomheter" meta="Siste 30 dager" delay={500} state={st('ransomware')}>
       <FeedList items={victims} {fresh} limit={9} delay={700} empty="Ingen nordiske påstander siste 30 dager" />

@@ -14,7 +14,6 @@ const score = (s) => (typeof s === 'number' ? s.toFixed(1).replace('.', ',') : n
 
 export function kevDetail(r) {
   return {
-    kicker: 'Kjent utnyttet · CISA KEV',
     title: productName(r.vendor, r.product),
     subtitle: r.name,
     facts: facts([
@@ -36,7 +35,6 @@ export function kevDetail(r) {
 
 export function nvdDetail(c) {
   return {
-    kicker: 'Ny sårbarhet · NVD',
     title: c.cve,
     subtitle: `CVSS ${score(c.score) ?? '–'} · ${c.severity === 'CRITICAL' ? 'kritisk' : (c.severity || '').toLowerCase()}`,
     facts: facts([
@@ -57,7 +55,6 @@ export function nvdDetail(c) {
 
 export function victimDetail(v) {
   return {
-    kicker: 'Ransomware-påstand · ikke verifisert',
     title: v.victim,
     subtitle: `Oppgitt av gruppen ${v.group}`,
     facts: facts([
@@ -79,7 +76,6 @@ export function victimDetail(v) {
 
 export function advisoryDetail(a) {
   return {
-    kicker: `Varsel · ${a.source}`,
     title: a.title,
     subtitle: '',
     facts: facts([['Publisert', fullDate(a.published)], ['Utgiver', a.source]]),

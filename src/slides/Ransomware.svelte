@@ -13,7 +13,7 @@
 </script>
 
 <div class="slide">
-  <SlideHead number="03" kicker="Ransomware" {title} note="Påstander publisert på lekkasjesider, samlet av ransomware.live. Ikke verifisert, og datoen viser når påstanden ble oppdaget." />
+  <SlideHead number="03" {title} note="Påstander publisert på lekkasjesider, samlet av ransomware.live. Ikke verifisert, og datoen viser når påstanden ble oppdaget." />
   <div class="grid">
     <Card title="Påstander per dag" meta="Siste 30 dager" delay={500} state={st('ransomware')} area="chart">
       <div class="fill"><Columns series={rw?.daily} width={1120} height={300} fontSize={16} delay={700} highlightLast average /></div>

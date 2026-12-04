@@ -1,12 +1,11 @@
 <script>
   import { rise, lineUp } from './motion.js';
-  let { number = '', kicker = '', title = '', note = '' } = $props();
+  let { number = '', title = '', note = '' } = $props();
 </script>
 
 <header>
   <div class="num" in:rise|global={{ delay: 900, y: 0, duration: 1200 }}>{number}</div>
   <div class="text">
-    <div class="kicker caps" in:rise|global={{ delay: 1000, y: 10 }}>{kicker}</div>
     <div class="mask"><h2 in:lineUp|global={{ delay: 1050, duration: 1300 }}>{title}</h2></div>
     {#if note}<p in:rise|global={{ delay: 1300, y: 10 }}>{note}</p>{/if}
   </div>
@@ -24,10 +23,9 @@
     letter-spacing: -0.04em;
     font-variant-numeric: lining-nums;
   }
-  .kicker { font-size: 15px; color: var(--signal); }
   .mask { overflow: hidden; padding-bottom: 6px; }
   h2 {
-    margin: 10px 0 0;
+    margin: 8px 0 0;
    
     font-size: 60px;
     font-weight: 600;

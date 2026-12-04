@@ -9,8 +9,7 @@
 <div class="panel" role="dialog" aria-modal="true" aria-label={detail.title} in:fly={{ y: 60, duration: 450, easing: cubicOut }} out:fly={{ y: 30, duration: 200 }}>
   <header>
     <div>
-      <div class="kicker caps">{detail.kicker}{#if detail.flag}<span class="flag">{detail.flag}</span>{/if}</div>
-      <h2>{detail.title}</h2>
+      <h2>{detail.title}{#if detail.flag}<span class="flag caps">{detail.flag}</span>{/if}</h2>
       {#if detail.subtitle}<p class="sub">{detail.subtitle}</p>{/if}
     </div>
     <button class="close" onclick={onclose} aria-label="Lukk">
@@ -58,9 +57,8 @@
     font-size: 22px;
   }
   header { display: flex; justify-content: space-between; gap: 40px; align-items: flex-start; }
-  .kicker { font-size: 15px; color: var(--signal); }
-  .flag { margin-left: 14px; color: var(--bg); background: var(--signal); padding: 2px 8px; }
-  h2 { margin: 12px 0 0; font-size: 48px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.08; }
+  .flag { font-size: 14px; letter-spacing: 0.08em; vertical-align: middle; margin-left: 18px; color: var(--bg); background: var(--signal); padding: 4px 10px; }
+  h2 { margin: 0; font-size: 48px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.08; }
   .sub { margin: 10px 0 0; font-size: 22px; color: var(--paper-2); }
   .close {
     flex: none;

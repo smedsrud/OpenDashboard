@@ -17,7 +17,7 @@
 </script>
 
 <div class="slide">
-  <SlideHead number="01" kicker="Situasjonsbilde" title="Trusselbildet akkurat nå" note="Bekreftet utnyttede sårbarheter, nye CVE-er og påstander fra ransomware-grupper" />
+  <SlideHead number="01" title="Trusselbildet akkurat nå" note="Bekreftet utnyttede sårbarheter, nye CVE-er og påstander fra ransomware-grupper" />
 
   <div class="kpis">
     <BigNumber label="Nye i CISA KEV, 7 dager" value={n(kev?.added7d)} sub={`${fmt(kev?.added30d)} siste 30 dager`} delay={500} unavailable={!kev} />
