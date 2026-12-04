@@ -81,6 +81,7 @@
 </script>
 
 <div class="page">
+  <p class="stamp">created 4.12.26 12:34 - published 4.12.26 13:01</p>
   <header class="top">
     <div>
       <h1>Åpent trusselbilde</h1>
@@ -192,6 +193,7 @@
 
 <style>
   .page { max-width: 1440px; margin: 0 auto; padding: 28px 32px 40px; }
+  .stamp { margin: 0 0 14px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 22px; flex-wrap: wrap; }
   h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.015em; margin: 0; }
   .lede { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
