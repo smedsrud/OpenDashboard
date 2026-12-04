@@ -191,7 +191,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function nvdCount(start, end, severity) {
   const fmt = (t) => new Date(t).toISOString().replace('Z', '');
   const q = `pubStartDate=${fmt(start)}&pubEndDate=${fmt(end)}&resultsPerPage=1&noRejected${severity ? `&cvssV3Severity=${severity}` : ''}`;
-  const raw = await get(`https://services.nvd.nist.gov/rest/json/cves/2.0?${q}`, { timeout: 60000, retries: 1 });
+  const raw = await get(`https://services.nvd.nist.gov/rest/json/cves/2.0?${q}`, { timeout: 150000, retries: 0 });
   const n = raw?.totalResults;
   if (!Number.isInteger(n) || n < 0 || n > 500000) throw new Error('unexpected NVD count');
   return n;
@@ -209,14 +209,24 @@ async function updateNvdYear(prev) {
   const fresh = (k) => cache.get(k)?.fetchedAt && Date.parse(cache.get(k).fetchedAt) >= monthStart;
   const due = [...keys].reverse().filter((k) => !fresh(k)).slice(0, 2); // newest first
 
+  // Time budget so a slow NVD can never make the whole run long. A month is only stored
+  // when all its counts are in; what does not fit is fetched next run.
+  const deadline = Date.now() + 5 * 60e3;
   for (const k of due) {
+    if (Date.now() > deadline) break;
     const [y, m] = k.split('-').map(Number);
     const start = Date.UTC(y, m - 1, 1);
     const end = Date.UTC(y, m, 1) - 1;
     const counts = {};
-    for (const [name, sev] of [['total', null], ['critical', 'CRITICAL'], ['high', 'HIGH'], ['medium', 'MEDIUM'], ['low', 'LOW']]) {
-      await sleep(6500); // NVD without a key: 5 requests per 30 seconds
-      counts[name] = await nvdCount(start, end, sev);
+    try {
+      for (const [name, sev] of [['total', null], ['critical', 'CRITICAL'], ['high', 'HIGH'], ['medium', 'MEDIUM'], ['low', 'LOW']]) {
+        if (Date.now() > deadline) throw new Error('time budget used');
+        await sleep(6500); // NVD without a key: 5 requests per 30 seconds
+        counts[name] = await nvdCount(start, end, sev);
+      }
+    } catch (err) {
+      console.warn(`[nvdYear] ${k}: ${err?.message}`);
+      break;
     }
     counts.unscored = Math.max(0, counts.total - counts.critical - counts.high - counts.medium - counts.low);
     cache.set(k, { month: k, ...counts, fetchedAt: new Date().toISOString() });
