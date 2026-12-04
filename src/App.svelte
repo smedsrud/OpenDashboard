@@ -1,15 +1,16 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, setContext } from 'svelte';
   import { fade } from 'svelte/transition';
   import { fit } from './lib/fit.js';
   import { pageOut } from './lib/motion.js';
   import Ticker from './lib/Ticker.svelte';
+  import Modal from './lib/Modal.svelte';
   import Overview from './slides/Overview.svelte';
   import Patch from './slides/Patch.svelte';
   import Ransomware from './slides/Ransomware.svelte';
   import Vulns from './slides/Vulns.svelte';
   import Nordic from './slides/Nordic.svelte';
-  import { loadData, arr, ago, country } from './lib/util.js';
+  import { loadData, arr, ago, country, productName } from './lib/util.js';
 
   const SLIDES = [
     { id: 'overview', label: 'Situasjon', component: Overview },
@@ -30,8 +31,10 @@
   let now = $state(Date.now());
   let index = $state(startAt);   // page currently rendered
   let target = $state(startAt);  // page the navigation shows as active
-  let turns = $state(0);
+  let turns = $state(0);   // page changes (drives the curtain)
+  let cycle = $state(0);   // restarts the progress bar
   let paused = $state(params.has('pause'));
+  let detail = $state(null);
   let fresh = $state(new Set());
   let toast = $state(false);
   let seen = null;
@@ -70,25 +73,64 @@
   // The curtain sweeps in first; the new page mounts once the screen is covered,
   // so every entrance animation on it plays in view.
   let swap;
-  function go(step) {
-    target = (target + step + SLIDES.length) % SLIDES.length;
+  let timer;
+  function schedule() {
+    clearTimeout(timer);
+    if (!paused && !detail && data) timer = setTimeout(() => go(1), SLIDE_MS);
+  }
+  function show(i) {
+    if (i === target) return;
+    target = i;
     turns += 1;
+    cycle += 1;
     clearTimeout(swap);
     swap = setTimeout(() => (index = target), 800);
+    schedule();
   }
+  const go = (step) => show((target + step + SLIDES.length) % SLIDES.length);
+
+  function play() { paused = false; cycle += 1; schedule(); }
+  function pause() { paused = true; clearTimeout(timer); }
+  const toggle = () => (paused ? play() : pause());
+
+  // Opening details always stops the rotation. It only starts again when someone presses play.
+  function openDetail(d) {
+    if (!d) return;
+    pause();
+    detail = d;
+  }
+  setContext('openDetail', openDetail);
+  const closeDetail = () => (detail = null);
+
+  // Swipe: horizontal drag on the page area. A swipe swallows the click that may follow it.
+  let start = null;
+  let swallowClick = false;
+  function down(e) { start = { x: e.clientX, y: e.clientY }; }
+  function up(e) {
+    if (!start || detail) return (start = null);
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    start = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      swallowClick = true;
+      setTimeout(() => (swallowClick = false), 400);
+      go(dx < 0 ? 1 : -1);
+    }
+  }
+  function guardClick(e) { if (swallowClick) { e.stopPropagation(); e.preventDefault(); } }
 
   onMount(() => {
-    refresh();
+    refresh().then(schedule);
     const poll = setInterval(refresh, POLL_MS);
     const tick = setInterval(() => (now = Date.now()), 1000);
-    const rotate = setInterval(() => { if (!paused && data) go(1); }, SLIDE_MS);
     const onKey = (e) => {
+      if (e.key === 'Escape' && detail) return closeDetail();
+      if (detail) return;
       if (e.key === 'ArrowRight') go(1);
       else if (e.key === 'ArrowLeft') go(-1);
-      else if (e.key === ' ') paused = !paused;
+      else if (e.key === 'p') toggle();
     };
     window.addEventListener('keydown', onKey);
-    return () => { clearInterval(poll); clearInterval(tick); clearInterval(rotate); window.removeEventListener('keydown', onKey); };
+    return () => { clearInterval(poll); clearInterval(tick); clearTimeout(timer); clearTimeout(swap); window.removeEventListener('keydown', onKey); };
   });
 
   function interleave(...lists) {
@@ -98,7 +140,7 @@
   }
   const tickerItems = $derived(interleave(
     arr(data?.ransomware?.recent).slice(0, 12).map((v) => ({ kind: `Ransomware · ${v.group}`, tone: 'red', text: `${v.victim}${v.country ? ` (${country(v.country)})` : ''}` })),
-    arr(data?.kev?.recent).slice(0, 8).map((v) => ({ kind: 'KEV', tone: 'amber', text: `${v.cve} · ${v.vendor} ${v.product}` })),
+    arr(data?.kev?.recent).slice(0, 8).map((v) => ({ kind: 'KEV', tone: 'amber', text: `${v.cve} · ${productName(v.vendor, v.product)}` })),
     arr(data?.advisories?.items).slice(0, 8).map((a) => ({ kind: a.source, tone: '', text: a.title })),
   ));
 </script>
@@ -113,19 +155,36 @@
       </div>
     </div>
 
-    <nav class="toc" aria-hidden="true">
+    <nav class="toc" aria-label="Sider">
       {#each SLIDES as s, i (s.id)}
-        <div class="entry" class:on={i === target}>
+        <button class="entry" class:on={i === target} onclick={() => show(i)} aria-current={i === target ? 'page' : undefined}>
           <span class="n">{String(i + 1).padStart(2, '0')}</span>
           <span class="l caps">{s.label}</span>
           <span class="track">
             {#if i === target}
-              {#key turns}<span class="progress" class:paused></span>{/key}
+              {#key cycle}<span class="progress" class:paused={paused || !!detail}></span>{/key}
             {/if}
           </span>
-        </div>
+        </button>
       {/each}
     </nav>
+
+    <div class="controls">
+      <button class="ctl" onclick={() => go(-1)} aria-label="Forrige side">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" /></svg>
+      </button>
+      <button class="ctl main" class:is-paused={paused} onclick={toggle} aria-label={paused ? 'Spill av' : 'Pause'}>
+        {#if paused}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M8 5 L19 12 L8 19 Z" /></svg>
+        {:else}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M7 5 H10 V19 H7 Z M14 5 H17 V19 H14 Z" /></svg>
+        {/if}
+      </button>
+      <button class="ctl" onclick={() => go(1)} aria-label="Neste side">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19" /></svg>
+      </button>
+      <span class="state caps">{paused ? 'Pauset' : 'Spiller'}</span>
+    </div>
 
     <div class="time">
       <div class="clock">{clock}</div>
@@ -138,7 +197,7 @@
     </div>
   </header>
 
-  <main class="content">
+  <main class="content" onpointerdown={down} onpointerup={up} onpointercancel={() => (start = null)} onclickcapture={guardClick}>
     {#if data}
       {#key index}
         <div class="page" out:pageOut={{ duration: 1 }}>
@@ -153,6 +212,7 @@
     {/if}
     {#if toast}<div class="toast caps" transition:fade={{ duration: 400 }}>Nye data</div>{/if}
   </main>
+  {#if detail}<Modal {detail} onclose={closeDetail} />{/if}
 
   <Ticker items={tickerItems} />
 </div>
@@ -174,7 +234,8 @@
 
   .bar {
     display: grid;
-    grid-template-columns: 380px 1fr 380px;
+    grid-template-columns: 360px 1fr auto 300px;
+    column-gap: 36px;
     align-items: center;
     padding: 0 64px;
     border-bottom: 1px solid var(--rule);
@@ -185,16 +246,37 @@
   .name { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
   .stamp { font-size: 12px; color: var(--faint); margin-top: 4px; font-variant-numeric: tabular-nums; }
 
-  .toc { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; align-self: stretch; align-items: end; padding: 0 40px 0 0; }
-  .entry { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline; color: var(--faint); transition: color 0.6s; }
+  .toc { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; align-self: stretch; align-items: end; }
+  .entry { all: unset; cursor: pointer; padding-top: 30px; -webkit-tap-highlight-color: transparent; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline; color: var(--faint); transition: color 0.6s; }
   .entry .n { font-size: 20px; font-weight: 300; font-stretch: 115%; }
-  .entry .l { font-size: 14px; }
+  .entry .l { font-size: 13px; white-space: nowrap; }
   .entry.on { color: var(--paper); }
   .entry.on .n { color: var(--signal); }
   .track { grid-column: 1 / -1; height: 3px; margin-top: 16px; background: var(--rule-soft); position: relative; overflow: hidden; }
   .progress { position: absolute; inset: 0; background: var(--paper); transform-origin: 0 50%; animation: progress 16s linear forwards; }
   .progress.paused { animation-play-state: paused; }
   @keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  .controls { display: flex; align-items: center; gap: 8px; }
+  .ctl {
+    width: 60px;
+    height: 60px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--rule);
+    background: var(--bg);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .ctl:active { background: var(--rule-soft); }
+  .ctl svg { width: 26px; height: 26px; fill: none; stroke: var(--paper); stroke-width: 2; }
+  .ctl .solid { fill: var(--paper); stroke: none; }
+  .ctl.main { width: 72px; height: 72px; border-color: var(--paper); }
+  .ctl.main.is-paused { background: var(--signal); border-color: var(--signal); }
+  .ctl.main.is-paused .solid { fill: var(--bg); }
+  .state { font-size: 12px; color: var(--muted); width: 70px; margin-left: 8px; }
+  .content { touch-action: none; user-select: none; -webkit-user-select: none; }
 
   .time { justify-self: end; text-align: right; }
   .clock { font-size: 46px; font-weight: 300; font-stretch: 112%; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }

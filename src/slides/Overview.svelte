@@ -5,6 +5,7 @@
   import Columns from '../lib/Columns.svelte';
   import FeedList from '../lib/FeedList.svelte';
   import { arr, n, fmt, ago } from '../lib/util.js';
+  import { advisoryDetail } from '../lib/details.js';
 
   let { data, fresh, now, st } = $props();
   const kev = $derived(data?.kev);
@@ -12,7 +13,7 @@
   const rw = $derived(data?.ransomware);
   const prev7 = $derived(arr(rw?.daily).slice(-14, -7).reduce((s, d) => s + n(d.count), 0));
   const trend = $derived(prev7 ? Math.round(((n(rw?.last7d) - prev7) / prev7) * 100) : null);
-  const adv = $derived(arr(data?.advisories?.items).map((a) => ({ key: `${a.source}|${a.title}`, title: a.title, badge: a.source, aside: ago(a.published, now) })));
+  const adv = $derived(arr(data?.advisories?.items).map((a) => ({ key: `${a.source}|${a.title}`, title: a.title, badge: a.source, aside: ago(a.published, now), detail: () => advisoryDetail(a) })));
 </script>
 
 <div class="slide">

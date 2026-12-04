@@ -72,6 +72,18 @@ export function num(value, min, max) {
   return n;
 }
 
+export function cwes(list) {
+  return (Array.isArray(list) ? list : [])
+    .map((c) => (typeof c === 'string' ? c.trim().toUpperCase() : ''))
+    .filter((c, i, a) => /^CWE-\d{1,5}$/.test(c) && a.indexOf(c) === i)
+    .slice(0, 6);
+}
+
+export function cvssVector(value) {
+  const s = typeof value === 'string' ? value.trim() : '';
+  return /^CVSS:[34]\.[01]\/[A-Z0-9:\/.]{10,200}$/.test(s) ? s : null;
+}
+
 export function countryCode(value) {
   const s = typeof value === 'string' ? value.trim().toUpperCase() : '';
   return /^[A-Z]{2}$/.test(s) ? s : null;
@@ -85,7 +97,7 @@ export function deepClean(node, depth = 0) {
   if (depth > 8) return null;
   if (node === null || typeof node === 'boolean') return node;
   if (typeof node === 'number') return Number.isFinite(node) ? node : null;
-  if (typeof node === 'string') return text(node, 600);
+  if (typeof node === 'string') return text(node, 1200);
   if (Array.isArray(node)) return node.slice(0, 500).map((v) => deepClean(v, depth + 1));
   if (typeof node === 'object') {
     const out = {};

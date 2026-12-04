@@ -1,7 +1,7 @@
 // Collects open threat data, validates it and writes public/data.json.
 // No API keys, no third-party packages. Runs in GitHub Actions every 5 minutes.
 import { writeFile, mkdir } from 'node:fs/promises';
-import { text, url, cve, date, day, num, countryCode, deepClean } from './sanitize.mjs';
+import { text, url, cve, date, day, num, countryCode, cwes, cvssVector, deepClean } from './sanitize.mjs';
 
 const OUT = new URL('../public/data.json', import.meta.url);
 const PREVIOUS_URL = process.env.PREVIOUS_DATA_URL || '';
@@ -56,6 +56,9 @@ async function fetchKev() {
     dateAdded: day(v.dateAdded),
     dueDate: day(v.dueDate, { allowFuture: true }),
     ransomware: String(v.knownRansomwareCampaignUse).toLowerCase() === 'known',
+    description: text(v.shortDescription, 600),
+    action: text(v.requiredAction, 900),
+    cwes: cwes(v.cwes),
   })).filter((v) => v.cve && v.dateAdded);
 
   const since = (days) => items.filter((v) => Date.parse(v.dateAdded) >= NOW - days * DAY);
@@ -91,7 +94,9 @@ function nvdScore(metrics = {}) {
     if (pick?.cvssData) {
       const score = num(pick.cvssData.baseScore, 0, 10);
       const sev = text(pick.cvssData.baseSeverity, 10).toUpperCase();
-      if (score !== null && ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE'].includes(sev)) return { score, severity: sev, version: key.slice(-2) };
+      if (score !== null && ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE'].includes(sev)) {
+        return { score, severity: sev, version: key.slice(-2), vector: cvssVector(pick.cvssData.vectorString), scoredBy: text(pick.source, 60) };
+      }
     }
   }
   return null;
@@ -116,7 +121,12 @@ async function fetchNvd() {
 
   const items = vulns.map(({ cve: c = {} }) => {
     const desc = (Array.isArray(c.descriptions) ? c.descriptions : []).find((d) => d?.lang === 'en');
-    return { cve: cve(c.id), published: date(c.published), summary: text(desc?.value, 280), ...(nvdScore(c.metrics) || { score: null, severity: 'UNSCORED' }) };
+    const weak = (Array.isArray(c.weaknesses) ? c.weaknesses : []).flatMap((w) => (Array.isArray(w?.description) ? w.description.map((d) => d?.value) : []));
+    return {
+      cve: cve(c.id), published: date(c.published), summary: text(desc?.value, 280),
+      ...(nvdScore(c.metrics) || { score: null, severity: 'UNSCORED' }),
+      _detail: { description: text(desc?.value, 1000), cwes: cwes(weak), status: text(c.vulnStatus, 40), modified: date(c.lastModified) },
+    };
   }).filter((v) => v.cve && v.published);
 
   const bySeverity = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0, UNSCORED: 0 };
@@ -128,7 +138,8 @@ async function fetchNvd() {
   });
 
   const critical = items.filter((v) => v.severity === 'CRITICAL')
-    .sort((a, b) => b.score - a.score || b.published.localeCompare(a.published)).slice(0, 30);
+    .sort((a, b) => b.score - a.score || b.published.localeCompare(a.published)).slice(0, 30)
+    .map(({ _detail, ...v }) => ({ ...v, ..._detail }));
 
   return { windowDays: 7, total: items.length, reported: totalResults, bySeverity, daily, critical };
 }
@@ -164,6 +175,9 @@ function normVictim(v) {
     country: countryCode(v.country),
     sector: text(v.activity, 50) || null,
     discovered,
+    attackdate: date(v.attackdate),
+    description: text(v.description, 700),
+    dataSize: text(v.data_size, 40) || null,
     url: url(v.url),
   };
 }
@@ -242,6 +256,7 @@ async function fetchFeed(feed) {
       title: text(decodeEntities(tag(b, 'title')), 180),
       url: href && new URL(href).hostname === feed.host ? href : null,
       published: date(tag(b, 'pubDate') || tag(b, 'published') || tag(b, 'updated') || tag(b, 'dc:date')),
+      description: text(decodeEntities(tag(b, 'description') || tag(b, 'summary') || tag(b, 'content')), 700),
     };
   }).filter((a) => a.title && a.published);
 }

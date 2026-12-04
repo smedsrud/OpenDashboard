@@ -2,34 +2,41 @@
   // Items: { key, title, meta?, aside?, badge? }. No links: this is a non-interactive wall display.
   import { flip } from 'svelte/animate';
   import { rise } from './motion.js';
+  import { getContext } from 'svelte';
   import { uniqBy } from './util.js';
+  const open = getContext('openDetail');
 
   let { items = [], fresh = new Set(), empty = 'Ingen oppføringer', delay = 0, limit = 8 } = $props();
   const list = $derived(uniqBy(items, (i) => i.key).slice(0, limit));
 </script>
 
 {#if list.length}
-  <ul>
+  <div class="list">
     {#each list as it, i (it.key)}
-      <li class:fresh={fresh.has(it.key)} animate:flip={{ duration: 600 }} in:rise|global={{ delay: delay + i * 80, y: 18 }}>
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex (role is button whenever tabindex is set) -->
+      <div class="item" class:fresh={fresh.has(it.key)} class:tap={!!it.detail} animate:flip={{ duration: 600 }} in:rise|global={{ delay: delay + i * 80, y: 18 }}
+        role={it.detail ? 'button' : undefined} tabindex={it.detail ? 0 : undefined}
+        onclick={() => it.detail && open?.(it.detail())}
+        onkeydown={(e) => it.detail && (e.key === 'Enter' || e.key === ' ') && open?.(it.detail())}>
         {#if it.badge}<span class="badge">{it.badge}</span>{/if}
         <div class="main">
           <div class="title">{it.title}</div>
           {#if it.meta}<div class="meta">{it.meta}</div>{/if}
         </div>
         {#if it.aside}<span class="aside">{it.aside}</span>{/if}
-      </li>
+        {#if it.detail}<span class="more" aria-hidden="true">›</span>{/if}
+      </div>
     {/each}
-  </ul>
+  </div>
 {:else}
   <p class="empty">{empty}</p>
 {/if}
 
 <style>
-  ul { list-style: none; margin: 0; padding: 0; }
-  li { display: flex; gap: 0.9em; align-items: baseline; padding: 0.62em 0; border-bottom: 1px solid var(--rule-soft); }
-  li:first-child { padding-top: 0; }
-  li:last-child { border-bottom: 0; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .item { display: flex; gap: 0.9em; align-items: baseline; padding: 0.62em 0; border-bottom: 1px solid var(--rule-soft); }
+  .item:first-child { padding-top: 0; }
+  .item:last-child { border-bottom: 0; }
   .main { flex: 1; min-width: 0; }
   .title { font-size: 1em; font-weight: 500; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .meta { font-size: 0.78em; color: var(--muted); margin-top: 0.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -45,6 +52,9 @@
     min-width: 7em;
   }
   .empty { color: var(--muted); margin: 0; }
-  li.fresh { animation: fresh 6s ease-out; }
+  .more { color: var(--faint); font-size: 1.2em; line-height: 1; }
+  .tap { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.15s; }
+  .tap:active { background: var(--rule-soft); }
+  .item.fresh { animation: fresh 6s ease-out; }
   @keyframes fresh { from { background: var(--signal-soft); } to { background: transparent; } }
 </style>

@@ -3,6 +3,7 @@
   import Card from '../lib/Card.svelte';
   import FeedList from '../lib/FeedList.svelte';
   import { arr, ago, country } from '../lib/util.js';
+  import { advisoryDetail, victimDetail } from '../lib/details.js';
 
   let { data, fresh, now, st } = $props();
   const rw = $derived(data?.ransomware);
@@ -10,9 +11,9 @@
   const norway = $derived(nordic.filter((v) => v.country === 'NO').length);
   const victims = $derived(nordic.map((v) => ({
     key: `${v.group}|${v.victim}`, title: v.victim, badge: country(v.country),
-    meta: [v.group, v.sector].filter(Boolean).join(' · '), aside: ago(v.discovered, now),
+    meta: [v.group, v.sector].filter(Boolean).join(' · '), aside: ago(v.discovered, now), detail: () => victimDetail(v),
   })));
-  const adv = $derived(arr(data?.advisories?.items).map((a) => ({ key: `${a.source}|${a.title}`, title: a.title, badge: a.source, aside: ago(a.published, now) })));
+  const adv = $derived(arr(data?.advisories?.items).map((a) => ({ key: `${a.source}|${a.title}`, title: a.title, badge: a.source, aside: ago(a.published, now), detail: () => advisoryDetail(a) })));
   const title = $derived(rw ? `${nordic.length} nordiske virksomheter oppgitt som ofre siste 30 dager${norway ? `, ${norway} i Norge` : ''}` : 'Norden');
 </script>
 

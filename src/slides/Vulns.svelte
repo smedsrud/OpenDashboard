@@ -5,7 +5,10 @@
   import Columns from '../lib/Columns.svelte';
   import SeverityBar from '../lib/SeverityBar.svelte';
   import Epss from '../lib/Epss.svelte';
+  import { getContext } from 'svelte';
   import { arr, uniqBy, fmt, ago } from '../lib/util.js';
+  import { nvdDetail } from '../lib/details.js';
+  const open = getContext('openDetail');
 
   let { data, fresh, now, st } = $props();
   const nvd = $derived(data?.nvd);
@@ -26,18 +29,19 @@
     </Card>
     <Card title="Høyest score" meta="CVSS ≥ 9,0 · EPSS fra FIRST" delay={600} state={st('nvd')}>
       {#if crit.length}
-        <ol class="crit">
+        <div class="crit list">
           {#each crit as c, i (c.cve)}
-            <li class:fresh={fresh.has(c.cve)} in:rise|global={{ delay: 800 + i * 100, y: 20 }}>
+            <div class="item tap" class:fresh={fresh.has(c.cve)} in:rise|global={{ delay: 800 + i * 100, y: 20 }}
+              role="button" tabindex="0" onclick={() => open?.(nvdDetail(c))} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && open?.(nvdDetail(c))}>
               <div class="score">{score(c.score)}</div>
               <div class="body">
                 <div class="top"><span class="id">{c.cve}</span><span class="when">{ago(c.published, now)}</span></div>
                 <p>{c.summary}</p>
               </div>
               <div class="e"><Epss value={c.epss} delay={1100 + i * 100} /></div>
-            </li>
+            </div>
           {/each}
-        </ol>
+        </div>
       {:else}
         <p class="na">Ingen kritiske CVE-er i perioden, eller kilden er utilgjengelig.</p>
       {/if}
@@ -51,15 +55,17 @@
   .split { height: 100%; display: grid; grid-template-rows: 1fr auto; gap: 26px; }
   .chart { min-height: 0; }
   .crit { list-style: none; margin: 0; padding: 0; }
-  .crit li { display: grid; grid-template-columns: 3.2em 1fr 6.5em; gap: 1em; align-items: start; padding: 0.7em 0; border-bottom: 1px solid var(--rule-soft); }
-  .crit li:first-child { padding-top: 0; }
-  .crit li:last-child { border-bottom: 0; }
+  .crit .item { display: grid; grid-template-columns: 3.2em 1fr 6.5em; gap: 1em; align-items: start; padding: 0.7em 0; border-bottom: 1px solid var(--rule-soft); }
+  .crit .item:first-child { padding-top: 0; }
+  .crit .item:last-child { border-bottom: 0; }
   .score { font-size: 1.8em; font-weight: 300; font-stretch: 112%; color: var(--signal); font-variant-numeric: tabular-nums; line-height: 1.1; }
   .top { display: flex; justify-content: space-between; gap: 1em; }
   .id { font-weight: 650; }
   .when { color: var(--muted); font-size: 0.8em; white-space: nowrap; }
   p { margin: 0.25em 0 0; font-size: 0.82em; color: var(--muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .na { color: var(--muted); margin: 0; }
-  .crit li.fresh { animation: fresh 6s ease-out; }
+  .crit .item.fresh { animation: fresh 6s ease-out; }
+  .tap { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.15s; }
+  .tap:active { background: var(--rule-soft); }
   @keyframes fresh { from { background: var(--signal-soft); } to { background: transparent; } }
 </style>

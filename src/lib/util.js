@@ -25,6 +25,11 @@ export async function loadData() {
   return d;
 }
 
+/** "Acronis" + "Acronis Backup" → "Acronis Backup"; "Drupal" + "Core" → "Drupal Core". */
+export function productName(vendor = '', product = '') {
+  return product.toLowerCase().startsWith(vendor.toLowerCase()) ? product : `${vendor} ${product}`.trim();
+}
+
 export const arr = (x) => (Array.isArray(x) ? x : []);
 
 /** Drops items whose key is missing or already seen, so keyed {#each} blocks never throw. */
