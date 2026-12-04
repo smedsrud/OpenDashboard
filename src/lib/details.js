@@ -110,8 +110,8 @@ export function victimListDetail(title, subtitle, victims) {
 export function advisoryDetail(a) {
   return {
     title: a.title,
-    subtitle: '',
-    facts: facts([['Publisert', fullDate(a.published)], ['Utgiver', a.source]]),
+    subtitle: `Publisert ${fullDate(a.published)}`,
+    facts: [],
     body: [['Sammendrag', a.description]].filter(([, t]) => t),
     sources: [source(a.url)].filter(Boolean),
     refs: [],

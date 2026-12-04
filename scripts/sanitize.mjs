@@ -19,9 +19,11 @@ const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F​-�
 export function text(value, max = 200) {
   if (value === null || value === undefined) return '';
   let s = String(value);
+  // Paragraph and line breaks in markup become blank lines so long texts keep their structure.
+  s = s.replace(/<\s*(br|\/p|\/li|\/h[1-6]|\/div|\/tr)\b[^>]*>/gi, '\n\n');
   s = s.replace(/<[^>]*>/g, ' ');
   s = s.replace(CONTROL_CHARS, '');
-  s = s.replace(/\s+/g, ' ').trim();
+  s = s.replace(/[ \t\r\f\v\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n\n').replace(/(?<!\n)\n(?!\n)/g, ' ').trim();
   if (s.length > max) s = s.slice(0, max - 1).trimEnd() + '…';
   return s;
 }

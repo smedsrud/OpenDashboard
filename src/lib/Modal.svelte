@@ -84,7 +84,7 @@
             {/each}
           </div>
         {:else}
-        <div class="cols">
+        <div class="cols" class:wide={!detail.facts.length}>
           {#if detail.facts.length}
             <dl>
               {#each detail.facts as [label, value] (label)}
@@ -96,7 +96,7 @@
           <div class="text">
             {#each detail.body as [heading, text] (heading)}
               <h3 class="caps">{heading}</h3>
-              <p>{text}</p>
+              {#each String(text).split(/\n{2,}/) as para, k (k)}<p>{para}</p>{/each}
             {/each}
             {#if detail.sources.length}
               <h3 class="caps">Kilde</h3>
@@ -191,7 +191,10 @@
   dd { margin: 4px 0 0; font-size: 21px; overflow-wrap: anywhere; }
   h3 { font-size: 13px; color: var(--muted); margin: 22px 0 6px; font-weight: 600; }
   h3:first-child { margin-top: 0; }
-  .text p { margin: 0; line-height: 1.5; color: var(--paper-2); }
+  .text p { margin: 0 0 0.9em; line-height: 1.6; color: var(--paper-2); }
+  .text p:last-of-type { margin-bottom: 0; }
+  .cols.wide { grid-template-columns: 1fr; }
+  .cols.wide .text p { font-size: 23px; }
   .link {
     display: flex;
     justify-content: space-between;
