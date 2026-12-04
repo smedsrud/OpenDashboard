@@ -35,7 +35,9 @@ GitHub kjører planlagte jobber med noe forsinkelse, så reell frekvens er ofte 
 ## Kiosk
 
 - `?slide=3` starter på en bestemt side, og `?pause` stopper rotasjonen. Begge er nyttige ved oppsett av skjermen.
-- Med tastatur: piltastene bytter side, og mellomrom pauser.
+- Touch: sveip til venstre/høyre for å bytte side, eller trykk på et sidenavn. Knappene øverst er forrige, play/pause og neste.
+- Trykk på en oppføring for å åpne detaljer i en popup. Rotasjonen stopper da, og starter bare igjen med play.
+- Tastatur: piltastene bytter side, `p` veksler play/pause og `Esc` lukker popupen.
 - Siden ser etter nye data hvert minutt. Nye oppføringer markeres en kort stund.
 
 ## Lokalt
