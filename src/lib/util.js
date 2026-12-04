@@ -1,0 +1,77 @@
+// Client-side defence in depth: the pipeline already validates, but the browser re-checks.
+const LINK_HOSTS = new Set([
+  'nvd.nist.gov', 'www.cisa.gov', 'cisa.gov', 'nsm.no', 'cert.europa.eu',
+  'www.ransomware.live', 'ransomware.live', 'www.first.org', 'www.cve.org',
+]);
+
+export function safeUrl(value) {
+  if (typeof value !== 'string' || value.length > 500) return null;
+  try {
+    const u = new URL(value);
+    return u.protocol === 'https:' && LINK_HOSTS.has(u.hostname) && !u.username && !u.port ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const CVE_RE = /^CVE-\d{4}-\d{4,7}$/;
+export const nvdLink = (id) => (CVE_RE.test(id) ? `https://nvd.nist.gov/vuln/detail/${id}` : null);
+
+export async function loadData() {
+  const res = await fetch(`./data.json?t=${Date.now()}`, { cache: 'no-store', credentials: 'omit', redirect: 'error' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const d = await res.json();
+  if (!d || d.schema !== 1 || typeof d.generatedAt !== 'string') throw new Error('Ukjent dataformat');
+  return d;
+}
+
+export const arr = (x) => (Array.isArray(x) ? x : []);
+
+/** Drops items whose key is missing or already seen, so keyed {#each} blocks never throw. */
+export function uniqBy(list, key) {
+  const seen = new Set();
+  return arr(list).filter((it) => {
+    const k = it && key(it);
+    if (typeof k !== 'string' || !k || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+export const n = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
+
+const nf = new Intl.NumberFormat('nb-NO');
+export const fmt = (x) => nf.format(Math.round(n(x)));
+
+const dShort = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short' });
+const dTime = new Intl.DateTimeFormat('nb-NO', { hour: '2-digit', minute: '2-digit' });
+const dFull = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+const parse = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t) : null; };
+export const shortDate = (iso) => { const d = parse(iso); return d ? dShort.format(d).replace('.', '') : '–'; };
+export const time = (iso) => { const d = parse(iso); return d ? dTime.format(d) : '–'; };
+export const fullDate = (iso) => { const d = parse(iso); return d ? dFull.format(d) : '–'; };
+
+export function ago(iso, now = Date.now()) {
+  const d = parse(iso);
+  if (!d) return '–';
+  const m = Math.max(0, Math.round((now - d.getTime()) / 60000));
+  if (m < 1) return 'nå';
+  if (m < 60) return `${m} min siden`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} t siden`;
+  const days = Math.round(h / 24);
+  return `${days} d siden`;
+}
+
+export function daysUntil(isoDay, now = Date.now()) {
+  const d = parse(isoDay);
+  return d ? Math.ceil((d.getTime() - now) / 864e5) : null;
+}
+
+export const pct = (x, digits = 1) => (typeof x === 'number' ? `${(x * 100).toFixed(digits).replace('.', ',')} %` : '–');
+
+const regions = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['nb'], { type: 'region' }) : null;
+export const country = (code) => {
+  if (typeof code !== 'string' || !/^[A-Z]{2}$/.test(code)) return 'Ukjent';
+  try { return regions?.of(code) || code; } catch { return code; }
+};

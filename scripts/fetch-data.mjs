@@ -1,0 +1,303 @@
+// Collects open threat data, validates it and writes public/data.json.
+// No API keys, no third-party packages. Runs in GitHub Actions every 5 minutes.
+import { writeFile, mkdir } from 'node:fs/promises';
+import { text, url, cve, date, day, num, countryCode, deepClean } from './sanitize.mjs';
+
+const OUT = new URL('../public/data.json', import.meta.url);
+const PREVIOUS_URL = process.env.PREVIOUS_DATA_URL || '';
+const UA = 'opendashboard/1.0 (+https://github.com/smedsrud/opendashboard)';
+const MAX_BYTES = 25 * 1024 * 1024;
+const NOW = Date.now();
+const DAY = 86400e3;
+const NORDIC = ['NO', 'SE', 'DK', 'FI', 'IS'];
+
+async function get(resource, { type = 'json', timeout = 45000, retries = 1 } = {}) {
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(resource, {
+        headers: { 'User-Agent': UA, Accept: type === 'json' ? 'application/json' : 'application/rss+xml, application/xml, text/xml' },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(timeout),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (new URL(res.url).protocol !== 'https:') throw new Error('non-https redirect');
+      const body = await res.text();
+      if (body.length > MAX_BYTES) throw new Error('response too large');
+      return type === 'json' ? JSON.parse(body) : body;
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries) await new Promise((r) => setTimeout(r, 4000));
+    }
+  }
+  throw lastError;
+}
+
+const topN = (map, n) =>
+  [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([name, count]) => ({ name, count }));
+
+const tally = (items, key) => {
+  const m = new Map();
+  for (const it of items) { const k = key(it); if (k) m.set(k, (m.get(k) || 0) + 1); }
+  return m;
+};
+
+const lastDays = (n) => Array.from({ length: n }, (_, i) => new Date(NOW - (n - 1 - i) * DAY).toISOString().slice(0, 10));
+
+// ---------- CISA KEV ----------
+async function fetchKev() {
+  const raw = await get('https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json');
+  if (!Array.isArray(raw?.vulnerabilities) || raw.vulnerabilities.length < 500) throw new Error('unexpected KEV shape');
+  const items = raw.vulnerabilities.map((v) => ({
+    cve: cve(v.cveID),
+    vendor: text(v.vendorProject, 60),
+    product: text(v.product, 80),
+    name: text(v.vulnerabilityName, 160),
+    dateAdded: day(v.dateAdded),
+    dueDate: day(v.dueDate, { allowFuture: true }),
+    ransomware: String(v.knownRansomwareCampaignUse).toLowerCase() === 'known',
+  })).filter((v) => v.cve && v.dateAdded);
+
+  const since = (days) => items.filter((v) => Date.parse(v.dateAdded) >= NOW - days * DAY);
+  const recent = [...items].sort((a, b) => b.dateAdded.localeCompare(a.dateAdded) || b.cve.localeCompare(a.cve)).slice(0, 40);
+
+  // 26 weekly buckets (Monday-based), oldest first
+  const weeks = [];
+  const monday = new Date(NOW); monday.setUTCHours(0, 0, 0, 0);
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  for (let i = 25; i >= 0; i--) {
+    const start = monday.getTime() - i * 7 * DAY;
+    weeks.push({ week: new Date(start).toISOString().slice(0, 10), count: items.filter((v) => { const t = Date.parse(v.dateAdded); return t >= start && t < start + 7 * DAY; }).length });
+  }
+
+  return {
+    sourceUpdated: date(raw.dateReleased),
+    catalogVersion: text(raw.catalogVersion, 20),
+    total: items.length,
+    ransomwareTotal: items.filter((v) => v.ransomware).length,
+    added7d: since(7).length,
+    added30d: since(30).length,
+    recent,
+    weekly: weeks,
+    topVendors90d: topN(tally(since(90), (v) => v.vendor), 8),
+  };
+}
+
+// ---------- NVD (last 7 days, published) ----------
+function nvdScore(metrics = {}) {
+  for (const key of ['cvssMetricV40', 'cvssMetricV31', 'cvssMetricV30']) {
+    const list = Array.isArray(metrics[key]) ? metrics[key] : [];
+    const pick = list.find((m) => m?.type === 'Primary') || list[0];
+    if (pick?.cvssData) {
+      const score = num(pick.cvssData.baseScore, 0, 10);
+      const sev = text(pick.cvssData.baseSeverity, 10).toUpperCase();
+      if (score !== null && ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE'].includes(sev)) return { score, severity: sev, version: key.slice(-2) };
+    }
+  }
+  return null;
+}
+
+async function fetchNvd() {
+  const fmt = (t) => new Date(t).toISOString().replace('Z', '');
+  const q = new URLSearchParams({ pubStartDate: fmt(NOW - 7 * DAY), pubEndDate: fmt(NOW), resultsPerPage: '2000', noRejected: '' });
+  const raw = await get(`https://services.nvd.nist.gov/rest/json/cves/2.0?${q.toString().replace('noRejected=', 'noRejected')}`, { timeout: 90000, retries: 2 });
+  if (!Array.isArray(raw?.vulnerabilities)) throw new Error('unexpected NVD shape');
+
+  const items = raw.vulnerabilities.map(({ cve: c = {} }) => {
+    const desc = (Array.isArray(c.descriptions) ? c.descriptions : []).find((d) => d?.lang === 'en');
+    return { cve: cve(c.id), published: date(c.published), summary: text(desc?.value, 280), ...(nvdScore(c.metrics) || { score: null, severity: 'UNSCORED' }) };
+  }).filter((v) => v.cve && v.published);
+
+  const bySeverity = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0, UNSCORED: 0 };
+  for (const v of items) bySeverity[v.severity === 'NONE' ? 'LOW' : v.severity] = (bySeverity[v.severity === 'NONE' ? 'LOW' : v.severity] || 0) + 1;
+
+  const daily = lastDays(7).map((d) => {
+    const dayItems = items.filter((v) => v.published.startsWith(d));
+    return { date: d, count: dayItems.length, critical: dayItems.filter((v) => v.severity === 'CRITICAL').length, high: dayItems.filter((v) => v.severity === 'HIGH').length };
+  });
+
+  const critical = items.filter((v) => v.severity === 'CRITICAL')
+    .sort((a, b) => b.score - a.score || b.published.localeCompare(a.published)).slice(0, 30);
+
+  return { windowDays: 7, total: Number.isInteger(raw.totalResults) ? raw.totalResults : items.length, bySeverity, daily, critical };
+}
+
+// ---------- FIRST EPSS (enrichment) ----------
+async function fetchEpss(cves) {
+  const ids = [...new Set(cves.filter(Boolean))].slice(0, 100);
+  if (!ids.length) return { scores: {}, sourceUpdated: null };
+  const raw = await get(`https://api.first.org/data/v1/epss?cve=${ids.join(',')}`);
+  if (!Array.isArray(raw?.data)) throw new Error('unexpected EPSS shape');
+  const scores = {};
+  let updated = null;
+  for (const r of raw.data) {
+    const id = cve(r.cve);
+    const e = num(r.epss, 0, 1);
+    const p = num(r.percentile, 0, 1);
+    if (id && e !== null) scores[id] = { epss: e, percentile: p };
+    updated = updated || date(r.date);
+  }
+  return { scores, sourceUpdated: updated };
+}
+
+// ---------- ransomware.live (leak-site claims) ----------
+function normVictim(v) {
+  if (!v || typeof v !== 'object') return null;
+  const discovered = date(v.discovered) || date(v.published) || date(v.attackdate);
+  const name = text(v.victim ?? v.post_title, 90);
+  const group = text(v.group ?? v.group_name, 40).toLowerCase();
+  if (!discovered || !name || !group) return null;
+  return {
+    victim: name,
+    group,
+    country: countryCode(v.country),
+    sector: text(v.activity, 50) || null,
+    discovered,
+    url: url(v.url),
+  };
+}
+
+async function fetchRansomware() {
+  const now = new Date(NOW);
+  const prev = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const months = [prev, now].map((d) => `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+
+  const [recentRaw, ...monthRaw] = await Promise.all([
+    get('https://api.ransomware.live/v2/recentvictims'),
+    ...months.map((m) => get(`https://api.ransomware.live/v2/victims/${m}`)),
+  ]);
+  const list = (x) => (Array.isArray(x) ? x : Array.isArray(x?.victims) ? x.victims : []);
+  if (!list(recentRaw).length) throw new Error('unexpected ransomware.live shape');
+
+  const seen = new Set();
+  const all = [...list(recentRaw), ...monthRaw.flatMap(list)].map(normVictim).filter((v) => {
+    if (!v) return false;
+    const key = `${v.group}|${v.victim.toLowerCase()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  const within = (days) => all.filter((v) => Date.parse(v.discovered) >= NOW - days * DAY);
+  const last30 = within(30);
+  const byDay = tally(last30, (v) => v.discovered.slice(0, 10));
+  const sorted = [...all].sort((a, b) => b.discovered.localeCompare(a.discovered));
+
+  return {
+    last24h: within(1).length,
+    last7d: within(7).length,
+    last30d: last30.length,
+    daily: lastDays(30).map((d) => ({ date: d, count: byDay.get(d) || 0 })),
+    topGroups30d: topN(tally(last30, (v) => v.group), 8),
+    topCountries30d: topN(tally(last30, (v) => v.country), 8),
+    topSectors30d: topN(tally(last30, (v) => v.sector && v.sector !== 'Not Found' ? v.sector : null), 6),
+    nordic30d: sorted.filter((v) => NORDIC.includes(v.country) && Date.parse(v.discovered) >= NOW - 30 * DAY).slice(0, 15),
+    recent: sorted.slice(0, 25),
+  };
+}
+
+// ---------- Advisories (RSS / Atom) ----------
+const FEEDS = [
+  { source: 'NSM', url: 'https://nsm.no/rss/nyheter-fra-nsm/', host: 'nsm.no' },
+  { source: 'CERT-EU', url: 'https://cert.europa.eu/publications/security-advisories-rss', host: 'cert.europa.eu' },
+  { source: 'CISA', url: 'https://www.cisa.gov/cybersecurity-advisories/all.xml', host: 'www.cisa.gov' },
+];
+
+function decodeEntities(s) {
+  return s
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&#x([0-9a-f]{1,6});/gi, (_, h) => safeChar(parseInt(h, 16)))
+    .replace(/&#(\d{1,7});/g, (_, d) => safeChar(parseInt(d, 10)))
+    .replace(/&(quot|apos|lt|gt|nbsp|amp);/g, (_, e) => ({ quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', amp: '&' })[e]);
+}
+function safeChar(cp) {
+  return cp > 31 && cp < 0x110000 && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : '';
+}
+function tag(block, name) {
+  const m = block.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'i'));
+  return m ? decodeEntities(m[1]) : '';
+}
+
+async function fetchFeed(feed) {
+  const xml = await get(feed.url, { type: 'xml', timeout: 30000 });
+  if (/<!DOCTYPE|<!ENTITY/i.test(xml)) throw new Error('DTD not accepted');
+  const blocks = xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/gi) || [];
+  return blocks.slice(0, 15).map((b) => {
+    let link = tag(b, 'link').trim();
+    if (!link) link = (b.match(/<link[^>]*href="([^"]+)"/i) || [])[1] || '';
+    const href = url(decodeEntities(link));
+    return {
+      source: feed.source,
+      title: text(decodeEntities(tag(b, 'title')), 180),
+      url: href && new URL(href).hostname === feed.host ? href : null,
+      published: date(tag(b, 'pubDate') || tag(b, 'published') || tag(b, 'updated') || tag(b, 'dc:date')),
+    };
+  }).filter((a) => a.title && a.published);
+}
+
+// ---------- Orchestration with per-source fallback ----------
+async function loadPrevious() {
+  if (!PREVIOUS_URL) return null;
+  try {
+    const prev = await get(PREVIOUS_URL, { timeout: 15000, retries: 0 });
+    return prev?.schema === 1 ? prev : null;
+  } catch {
+    return null;
+  }
+}
+
+async function main() {
+  const previous = await loadPrevious();
+  const status = {};
+  const data = { schema: 1, generatedAt: new Date(NOW).toISOString() };
+
+  async function run(key, fn, label) {
+    try {
+      data[key] = await fn();
+      status[key] = { label, state: 'ok', fetchedAt: new Date().toISOString() };
+    } catch (err) {
+      const prevOk = previous?.[key] && previous?.status?.[key]?.fetchedAt &&
+        NOW - Date.parse(previous.status[key].fetchedAt) < 3 * DAY;
+      data[key] = prevOk ? previous[key] : null;
+      status[key] = { label, state: prevOk ? 'stale' : 'error', fetchedAt: prevOk ? previous.status[key].fetchedAt : null, error: text(err?.message, 120) };
+      console.warn(`[${key}] ${err?.message}`);
+    }
+  }
+
+  await Promise.all([
+    run('kev', fetchKev, 'CISA KEV'),
+    run('nvd', fetchNvd, 'NVD'),
+    run('ransomware', fetchRansomware, 'Ransomware.live'),
+    run('advisories', async () => {
+      const results = await Promise.allSettled(FEEDS.map(fetchFeed));
+      const ok = results.filter((r) => r.status === 'fulfilled');
+      if (!ok.length) throw new Error('all feeds failed');
+      results.forEach((r, i) => r.status === 'rejected' && console.warn(`[feed ${FEEDS[i].source}] ${r.reason?.message}`));
+      return {
+        feeds: FEEDS.map((f, i) => ({ source: f.source, ok: results[i].status === 'fulfilled' })),
+        items: ok.flatMap((r) => r.value).sort((a, b) => b.published.localeCompare(a.published)).slice(0, 24),
+      };
+    }, 'NSM · CERT-EU · CISA'),
+  ]);
+
+  // EPSS enrichment for KEV recent + NVD critical
+  await run('epss', async () => fetchEpss([...(data.kev?.recent || []).map((v) => v.cve), ...(data.nvd?.critical || []).map((v) => v.cve)]), 'FIRST EPSS');
+  const scores = data.epss?.scores || {};
+  for (const v of [...(data.kev?.recent || []), ...(data.nvd?.critical || [])]) {
+    v.epss = scores[v.cve]?.epss ?? v.epss ?? null;
+    v.percentile = scores[v.cve]?.percentile ?? v.percentile ?? null;
+  }
+  data.epss = { sourceUpdated: data.epss?.sourceUpdated ?? null };
+  data.status = status;
+
+  const clean = deepClean(data);
+  if (!clean.kev && !clean.nvd && !clean.ransomware) {
+    console.error('No source succeeded and no fallback available; refusing to publish empty data.');
+    process.exit(1);
+  }
+  await mkdir(new URL('../public/', import.meta.url), { recursive: true });
+  await writeFile(OUT, JSON.stringify(clean));
+  console.log(Object.entries(status).map(([k, s]) => `${k}:${s.state}`).join('  '));
+}
+
+main().catch((err) => { console.error(err); process.exit(1); });

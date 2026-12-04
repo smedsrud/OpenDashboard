@@ -1,0 +1,99 @@
+// Shared validation helpers. Every value that leaves the pipeline passes through here.
+// Upstream data (especially ransomware leak-site claims and RSS) is treated as hostile.
+
+export const ALLOWED_LINK_HOSTS = [
+  'nvd.nist.gov',
+  'www.cisa.gov',
+  'cisa.gov',
+  'nsm.no',
+  'cert.europa.eu',
+  'www.ransomware.live',
+  'ransomware.live',
+  'www.first.org',
+  'www.cve.org',
+];
+
+const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F​-‏‪-‮⁦-⁩﻿]/g;
+
+/** Plain text only: no markup, no control/bidi characters, bounded length. */
+export function text(value, max = 200) {
+  if (value === null || value === undefined) return '';
+  let s = String(value);
+  s = s.replace(/<[^>]*>/g, ' ');
+  s = s.replace(CONTROL_CHARS, '');
+  s = s.replace(/\s+/g, ' ').trim();
+  if (s.length > max) s = s.slice(0, max - 1).trimEnd() + '…';
+  return s;
+}
+
+export function isSafeUrl(value) {
+  if (typeof value !== 'string' || value.length > 500) return false;
+  try {
+    const u = new URL(value);
+    return u.protocol === 'https:' && !u.username && !u.password && !u.port &&
+      ALLOWED_LINK_HOSTS.includes(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function url(value) {
+  const s = typeof value === 'string' ? value.trim() : '';
+  return isSafeUrl(s) ? new URL(s).href : null;
+}
+
+const CVE_RE = /^CVE-\d{4}-\d{4,7}$/;
+export function cve(value) {
+  const s = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  return CVE_RE.test(s) ? s : null;
+}
+
+/** Accepts ISO, "YYYY-MM-DD", "YYYY-MM-DD HH:MM:SS(.ffffff)", RFC 822. Returns ISO or null. */
+export function date(value, { allowFuture = false } = {}) {
+  if (!value) return null;
+  let s = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)) s = s.replace(' ', 'T');
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) s += 'Z';
+  const t = Date.parse(s);
+  if (!Number.isFinite(t)) return null;
+  const year = new Date(t).getUTCFullYear();
+  if (year < 1999 || (!allowFuture && t > Date.now() + 2 * 86400e3) || year > 2100) return null;
+  return new Date(t).toISOString();
+}
+
+export function day(value, opts) {
+  const d = date(value, opts);
+  return d ? d.slice(0, 10) : null;
+}
+
+export function num(value, min, max) {
+  const n = typeof value === 'number' ? value : Number.parseFloat(value);
+  if (!Number.isFinite(n) || n < min || n > max) return null;
+  return n;
+}
+
+export function countryCode(value) {
+  const s = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  return /^[A-Z]{2}$/.test(s) ? s : null;
+}
+
+/**
+ * Final pass over the complete output (also over previous data reused as fallback):
+ * bounded depth/size, strings cleaned, any key named "url" re-checked against the allowlist.
+ */
+export function deepClean(node, depth = 0) {
+  if (depth > 8) return null;
+  if (node === null || typeof node === 'boolean') return node;
+  if (typeof node === 'number') return Number.isFinite(node) ? node : null;
+  if (typeof node === 'string') return text(node, 600);
+  if (Array.isArray(node)) return node.slice(0, 500).map((v) => deepClean(v, depth + 1));
+  if (typeof node === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(node).slice(0, 100)) {
+      if (!/^[A-Za-z0-9_]{1,40}$/.test(k)) continue;
+      out[k] = k === 'url' ? url(v) : deepClean(v, depth + 1);
+    }
+    return out;
+  }
+  return null;
+}

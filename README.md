@@ -1,0 +1,41 @@
+# Åpent trusselbilde
+
+Et dashboard som viser utnyttede sårbarheter, nye CVE-er, ransomware-påstander og varsler fra åpne kilder. Det er en POC: statisk Svelte-side på GitHub Pages, oppdatert hvert femte minutt av GitHub Actions.
+
+**Live:** https://smedsrud.github.io/opendashboard/
+
+## Kilder
+
+| Kilde | Innhold | Oppdateres |
+|---|---|---|
+| [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Sårbarheter som er bekreftet utnyttet | Ukedager |
+| [NVD](https://nvd.nist.gov/) | Nye CVE-er siste 7 dager, med CVSS | Fortløpende |
+| [FIRST EPSS](https://www.first.org/epss/) | Sannsynlighet for utnyttelse neste 30 dager | Daglig |
+| [Ransomware.live](https://www.ransomware.live/) | Påstander publisert på lekkasjesider | Fortløpende |
+| NSM, CERT-EU, CISA | Nyheter, varsler og advisories (RSS) | Ved publisering |
+
+Ingen av kildene krever API-nøkkel.
+
+## Slik fungerer det
+
+```
+GitHub Actions (cron */5)
+  └─ scripts/fetch-data.mjs   henter, validerer og renser → public/data.json
+  └─ vite build               Svelte → dist/
+  └─ deploy-pages             publiserer dist/ til GitHub Pages
+
+Nettleser
+  └─ leser ./data.json hvert minutt og animerer endringer
+```
+
+GitHub kjører planlagte jobber med noe forsinkelse, så reell frekvens er ofte 5–15 minutter. Planlagte jobber stopper etter 60 dager uten aktivitet i repoet.
+
+## Lokalt
+
+```sh
+npm ci --ignore-scripts
+npm run fetch   # henter data til public/data.json
+npm run dev
+```
+
+Se [SECURITY.md](SECURITY.md) for sikkerhetsmodellen.
